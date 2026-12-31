@@ -9,6 +9,7 @@ import com.vincenthzr.locationspoofer.data.model.RoutePoint
 import com.vincenthzr.locationspoofer.utils.RoutePointJsonCodec
 import com.vincenthzr.locationspoofer.utils.AltitudeModel
 import com.vincenthzr.locationspoofer.utils.AppThemeMode
+import com.vincenthzr.locationspoofer.utils.AppIconStyle
 import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
 import com.vincenthzr.locationspoofer.data.model.AppMapType
 import com.vincenthzr.locationspoofer.data.model.MapEngine
@@ -389,6 +390,12 @@ internal fun MainViewModel.selectThemeMode(mode: String) {
     val normalized = if (AppThemeMode.all().contains(mode)) mode else AppThemeMode.SYSTEM
     settingsRepository.setThemeMode(normalized)
     _uiState.update { it.copy(themeMode = normalized) }
+}
+
+internal fun MainViewModel.selectAppIconStyle(style: String) {
+    val normalized = AppIconStyle.normalize(style)
+    settingsRepository.setAppIconStyle(normalized)
+    _uiState.update { it.copy(appIconStyle = normalized) }
 }
 
 fun MainViewModel.getSavedLanguage(): String = settingsRepository.getLanguage()
