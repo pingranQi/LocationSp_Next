@@ -31,6 +31,8 @@ import com.vincenthzr.locationspoofer.viewmodel.MainViewModel.ClusterData
 
 // MainViewModel 的设置、语言、Root 方案、搜索、API Key 与坐标系相关扩展函数
 
+private const val FRAMEWORK_CHECK_GRACE_MS = 3_000L
+
 // 初始化
 @OptIn(kotlinx.coroutines.FlowPreview::class)
 internal fun MainViewModel.initialize() {
@@ -106,10 +108,17 @@ internal fun MainViewModel.initialize() {
             _uiState.update {
                 it.copy(
                     isLSPosedActive = active,
+                    isFrameworkCheckPending = if (active) false else it.isFrameworkCheckPending,
                     hookedApps = if (active) lsposedManager.getHookedApps(context) else emptyList()
                 )
             }
         }
+    }
+
+    // Give the asynchronous framework callback a short grace window on cold start.
+    viewModelScope.launch {
+        delay(FRAMEWORK_CHECK_GRACE_MS)
+        _uiState.update { if (it.isFrameworkCheckPending) it.copy(isFrameworkCheckPending = false) else it }
     }
 
     viewModelScope.launch {
@@ -626,6 +635,10 @@ internal fun MainViewModel.removeAppCoordinateSystem(pkg: String) {
 }
 
 internal fun MainViewModel.getIgnoredVersion(): String = settingsRepository.getIgnoredVersion()
+
+internal fun MainViewModel.getLastMapZoom(): Float? = settingsRepository.getLastMapZoom()
+
+internal fun MainViewModel.setLastMapZoom(zoom: Float) = settingsRepository.setLastMapZoom(zoom)
 
 internal fun MainViewModel.setIgnoredVersion(version: String) {
     settingsRepository.setIgnoredVersion(version)
