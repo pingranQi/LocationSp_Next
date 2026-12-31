@@ -780,4 +780,13 @@
     <string name="section_api_desc">开发者凭据，请谨慎分享</string>
     <string name="category_gait_template">步态模板</string>
     <string name="category_gait_template_warning">含真实行走的生理特征，分享时请勿包含</string>
+    <string name="app_icon_title">桌面图标</string>
+    <string name="app_icon_desc">选择更适合桌面背景的图标配色</string>
+    <string name="app_icon_light">白底黑线</string>
+    <string name="app_icon_light_desc">适合浅色桌面</string>
+    <string name="app_icon_dark">黑底白线</string>
+    <string name="app_icon_dark_desc">适合深色桌面</string>
+    <string name="app_icon_applied">桌面图标已更新</string>
+    <string name="app_icon_failed">系统桌面未接受图标切换</string>
+    <string name="app_icon_note">此设置影响桌面与最近任务图标；通知栏和系统应用信息页图标保持不变。</string>
 </resources>
