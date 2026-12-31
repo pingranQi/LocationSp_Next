@@ -94,6 +94,8 @@ data class AppState(
     val awaitingTrajectoryOrigin: Boolean = false,
     /** 录制中的实时统计 */
     val trajectoryStats: TrajectoryStats = TrajectoryStats(),
+    /** True when a recording with at least three points is within the auto-close radius. */
+    val trajectoryLoopReady: Boolean = false,
     /** 已保存的轨迹列表 */
     val savedTrajectories: List<TrajectoryListItem> = emptyList(),
     /** 录制结束、等待命名保存的轨迹点（非空即弹出命名框） */
