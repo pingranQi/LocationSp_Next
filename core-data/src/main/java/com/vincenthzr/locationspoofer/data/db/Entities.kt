@@ -268,7 +268,29 @@ data class ExportedSettings(
     val altitudeVariationM: Int? = null,
     val satelliteCount: String = "",
     val mapType: String = "",
-    val mapEngine: String = ""
+    val mapEngine: String = "",
+    val mapPickMode: String? = null,
+    val keepLastMapPosition: Boolean? = null,
+    val customTileUrl: String? = null,
+    val customSearchUrl: String? = null,
+    val routeRunMode: String? = null,
+    val routeSimMode: String? = null,
+    val routeCustomSpeedMs: Float? = null,
+    val realismLevel: Int? = null,
+    val speedFluctuationPct: Int? = null,
+    val paceVariationSec: Int? = null,
+    val fatigueLevel: Int? = null,
+    val fatigueStartKm: String? = null,
+    val firstKmBiasSec: Int? = null,
+    // Legacy optional fields retained for forward/backward compatibility.
+    val gaitTemplate: String? = null,
+    val useGaitTemplate: Boolean? = null
+)
+
+@Serializable
+data class ExportedGait(
+    val gaitTemplate: String = "",
+    val useGaitTemplate: Boolean = false
 )
 
 /**
@@ -289,7 +311,7 @@ data class ExportedApiKeys(
 // 旧的 version 2 文件缺这两个字段时会落到默认值 null，无需特殊兼容处理。
 @Serializable
 data class LocationSpooferDataPackage(
-    val version: Int = 4,
+    val version: Int = 5,
     val exportTimestamp: Long = System.currentTimeMillis(),
     val appVersion: String = "2.0.0",
     val locations: List<CompleteLocation> = emptyList(),
@@ -298,5 +320,6 @@ data class LocationSpooferDataPackage(
     val savedRoutes: List<SavedRouteEntity> = emptyList(),
     val appCoordinateSystems: Map<String, String> = emptyMap(),
     val settings: ExportedSettings? = null,
+    val gait: ExportedGait? = null,
     val apiKeys: ExportedApiKeys? = null
 )
