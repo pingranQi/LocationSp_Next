@@ -2,6 +2,7 @@ package com.vincenthzr.locationspoofer.data.repository
 
 import com.vincenthzr.locationspoofer.data.model.SavedLocation
 import com.vincenthzr.locationspoofer.data.model.SavedRoute
+import com.vincenthzr.locationspoofer.data.model.MapPickMode
 import com.vincenthzr.locationspoofer.utils.SettingsManager
 
 class SettingsRepository(private val settingsManager: SettingsManager) {
@@ -254,6 +255,10 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
         set(value) {
             settingsManager.keepLastMapPosition = value
         }
+
+    var mapPickMode: MapPickMode
+        get() = MapPickMode.fromName(settingsManager.mapPickMode)
+        set(value) { settingsManager.mapPickMode = value.name }
 
     /**
      * 路线模拟：记住上一次选择的运行模式 / 巡航速度档位 / 自定义速度。
