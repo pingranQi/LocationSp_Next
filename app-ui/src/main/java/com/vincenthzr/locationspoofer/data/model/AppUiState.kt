@@ -111,6 +111,8 @@ data class AppState(
     /** 非空即触发"确认重启应用"弹窗；内容来自 lsposedManager.getHookedApps() */
     val hookedAppsToRestart: List<AppInfoItem>? = null,
     val isLSPosedActive: Boolean = false,
+    /** Avoid a false inactive-framework screen while the async framework callback is pending. */
+    val isFrameworkCheckPending: Boolean = true,
     val longitudeInput: String = "",
     val latitudeInput: String = "",
     val showCoordinateError: Boolean = false,
