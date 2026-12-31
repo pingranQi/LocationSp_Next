@@ -749,6 +749,14 @@ internal fun MainViewModel.observeMotionController() {
             if (st.mode == MotionController.Mode.ROUTE || st.mode == MotionController.Mode.MANUAL) {
                 updatePosition(st.lat, st.lng, st.bearing)
             }
+            locationRepository.updateSpoofingNotification(
+                context = context,
+                lat = st.lat,
+                lng = st.lng,
+                speedMs = st.speedMs,
+                isRouteMode = st.mode == MotionController.Mode.ROUTE,
+                paused = st.paused
+            )
             val simMode = SimMode.entries.firstOrNull { it.name == st.preset.name }
             if (simMode != null && simMode != _uiState.value.routeSimMode) {
                 // 悬浮窗切档位等同于用户主动选速度，同样写盘，保证下次打开沿用（issue #4）
