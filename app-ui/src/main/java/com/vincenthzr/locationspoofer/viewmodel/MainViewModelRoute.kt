@@ -754,7 +754,7 @@ internal fun MainViewModel.observeMotionController() {
                 lat = st.lat,
                 lng = st.lng,
                 speedMs = st.speedMs,
-                isRouteMode = st.mode == MotionController.Mode.ROUTE,
+                isRouteMode = st.hasRoute,
                 paused = st.paused
             )
             val simMode = SimMode.entries.firstOrNull { it.name == st.preset.name }
