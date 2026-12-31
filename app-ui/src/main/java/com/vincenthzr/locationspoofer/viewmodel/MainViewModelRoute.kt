@@ -200,6 +200,14 @@ internal fun MainViewModel.finishSelectingPoints() {
     _uiState.update { it.copy(routePlanStage = RoutePlanStage.READY) }
 }
 
+/** Return to waypoint selection without discarding the current route. */
+internal fun MainViewModel.backToSelectingPoints() {
+    _uiState.update { state ->
+        if (state.routePoints.isEmpty()) state
+        else state.copy(routePlanStage = RoutePlanStage.SELECTING)
+    }
+}
+
 /** 重新选点：清空路点，回到 SELECTING */
 
 internal fun MainViewModel.restartSelectingPoints() {
