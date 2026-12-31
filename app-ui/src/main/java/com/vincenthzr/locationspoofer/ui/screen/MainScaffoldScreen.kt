@@ -33,12 +33,15 @@ import com.vincenthzr.locationspoofer.ui.liquid.AndroidFloatingBottomBar
 import com.vincenthzr.locationspoofer.ui.liquid.FloatingBottomBarItem
 import com.vincenthzr.locationspoofer.ui.screen.spoofing.SpoofingIntent
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
+import com.vincenthzr.locationspoofer.utils.InitialViewport
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.UpdateViewModel
 import com.vincenthzr.locationspoofer.viewmodel.getIgnoredVersion
+import com.vincenthzr.locationspoofer.viewmodel.getLastMapZoom
 import com.vincenthzr.locationspoofer.viewmodel.handleSpoofingIntent
 import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
 import com.vincenthzr.locationspoofer.viewmodel.setIgnoredVersion
+import com.vincenthzr.locationspoofer.viewmodel.setLastMapZoom
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -92,6 +95,7 @@ fun MainScaffoldScreen(
     var currentSubScreen by remember { mutableStateOf(MainSubScreen.None) }
     var activeSubScreen by remember { mutableStateOf(MainSubScreen.None) }
     var mapController by remember { mutableStateOf<AppMapController?>(null) }
+    var suppressCameraConfirmCount by remember { mutableIntStateOf(0) }
     val currentSelectedTab by rememberUpdatedState(selectedTab)
     val isDark = isSystemInDarkTheme()
     val updateViewModel: UpdateViewModel = koinViewModel()
@@ -221,11 +225,20 @@ fun MainScaffoldScreen(
                             mapController = controller
                             controller.disableUiControls()
                             controller.setMapType(uiState.mapType)
-                            val initLat = uiState.latitudeInput.toDoubleOrNull() ?: 39.9042
-                            val initLng = uiState.longitudeInput.toDoubleOrNull() ?: 116.4074
-                            controller.moveCamera(initLat, initLng, 15f)
+                            val initialCamera = InitialViewport.decide(
+                                savedLat = uiState.latitudeInput,
+                                savedLng = uiState.longitudeInput,
+                                savedZoom = viewModel.getLastMapZoom()
+                            )
+                            controller.moveCamera(initialCamera.lat, initialCamera.lng, initialCamera.zoom)
+                            suppressCameraConfirmCount = if (initialCamera.hasPosition) 1 else 0
 
                             controller.setOnCameraChangeListener { lat, lng ->
+                                controller.cameraZoom?.let(viewModel::setLastMapZoom)
+                                if (suppressCameraConfirmCount > 0) {
+                                    suppressCameraConfirmCount--
+                                    return@setOnCameraChangeListener
+                                }
                                 if (currentSelectedTab == BottomTab.Location.ordinal) {
                                     viewModel.handleSpoofingIntent(
                                         SpoofingIntent.ConfirmMapPoint(
