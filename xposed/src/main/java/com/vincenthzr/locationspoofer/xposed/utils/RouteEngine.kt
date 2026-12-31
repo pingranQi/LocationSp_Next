@@ -86,8 +86,9 @@ object RouteEngine {
         val progress = path.progressAfter(profile, offset, elapsedSec, stopAtDestination)
         val traveled = progress.distanceM
 
-        val pos = path.positionAt(traveled, stopAtDestination)
-        val currentSpeed = if (progress.isDwelling || pos.arrived) 0f else profile.speedAt(profile.elapsedAt(traveled)).toFloat()
+        val speedForBearing = if (progress.isDwelling) 0.0 else profile.speedAt(profile.elapsedAt(traveled))
+        val pos = path.positionAt(traveled, stopAtDestination, speedForBearing)
+        val currentSpeed = if (progress.isDwelling || pos.arrived) 0f else speedForBearing.toFloat()
         return SpoofedMotion(pos.lat, pos.lng, pos.bearing, currentSpeed)
     }
 
