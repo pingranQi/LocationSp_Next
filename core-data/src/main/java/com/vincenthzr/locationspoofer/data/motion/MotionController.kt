@@ -205,7 +205,7 @@ class MotionController(
                 returning = false,
                 preset = preset,
                 distanceTraveledM = 0.0,
-                routeCycleDistanceM = if (stopAtDestination || routePath.isClosedLoop) routePath.totalDistance else routePath.totalDistance * 2.0,
+                routeCycleDistanceM = if (stopAtDestination) routePath.totalDistance else if (routePath.isClosedLoop) routePath.loopLength else routePath.totalDistance * 2.0,
                 stopAtDestination = stopAtDestination
             )
         }
@@ -259,7 +259,9 @@ class MotionController(
         if (s.mode != Mode.ROUTE) return
         val now = clock()
         val traveled = traveledAt(now)
-        val pos = routePath.positionAt(traveled, stopAtDestination)
+        val pauseProfile = paceProfile()
+        val pauseSpeed = pauseProfile.speedAt(pauseProfile.elapsedAt(traveled))
+        val pos = routePath.positionAt(traveled, stopAtDestination, pauseSpeed)
         pauseDistance = traveled
         pausePoint = LatLng(pos.lat, pos.lng)
         joyIntensity = 0f
@@ -273,14 +275,18 @@ class MotionController(
         val routePath = path ?: return
         val state = _state.value
         if (!state.hasRoute) return
-        val cycleDistance = if (stopAtDestination || routePath.isClosedLoop) {
+        val cycleDistance = if (stopAtDestination) {
             routePath.totalDistance
+        } else if (routePath.isClosedLoop) {
+            routePath.loopLength
         } else {
             routePath.totalDistance * 2.0
         }
         val distance = progress.coerceIn(0f, 1f).toDouble() * cycleDistance
         val now = clock()
-        val position = routePath.positionAt(distance, stopAtDestination)
+        val seekProfile = paceProfile()
+        val seekSpeed = seekProfile.speedAt(seekProfile.elapsedAt(distance))
+        val position = routePath.positionAt(distance, stopAtDestination, seekSpeed)
         routeOffset = distance
         routeStartTs = now
         pauseDistance = distance
@@ -462,8 +468,9 @@ class MotionController(
                 val elapsed = (now - routeStartTs).coerceAtLeast(0L) / 1000.0
                 val progress = routePath.progressAfter(profile, routeOffset, elapsed, stopAtDestination)
                 val traveled = progress.distanceM
-                val pos = routePath.positionAt(traveled, stopAtDestination)
-                val speed = if (progress.isDwelling || pos.arrived) 0.0 else profile.speedAt(profile.elapsedAt(traveled))
+                val speedForBearing = if (progress.isDwelling) 0.0 else profile.speedAt(profile.elapsedAt(traveled))
+                val pos = routePath.positionAt(traveled, stopAtDestination, speedForBearing)
+                val speed = if (progress.isDwelling || pos.arrived) 0.0 else speedForBearing
                 _state.update { it.copy(lat = pos.lat, lng = pos.lng, bearing = pos.bearing, speedMs = speed, distanceTraveledM = traveled) }
             }
 
