@@ -220,8 +220,8 @@ class LocationRepository(
         isRouteMode: Boolean,
         paused: Boolean
     ) {
-        SpoofingState.simSpeedMs = speedMs.coerceAtLeast(0.0)
-        SpoofingState.isRouteMode = isRouteMode
+        SpoofingState.simSpeedMs = speedMs.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+        // Do not overwrite SpoofingState.isRouteMode here: paused routes temporarily switch MotionController to MANUAL.
         SpoofingState.isPaused = paused
         val now = System.currentTimeMillis()
         val pauseChanged = paused != lastNotificationPaused
