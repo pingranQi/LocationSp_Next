@@ -503,7 +503,11 @@ private fun ensureMapLibreInitialized(context: Context) {
 private const val LOCAL_IDEOGRAPH_FONT_FAMILY = "sans-serif"
 
 private fun mapLibreOptions(): MapLibreMapOptions =
-    MapLibreMapOptions().localIdeographFontFamily(LOCAL_IDEOGRAPH_FONT_FAMILY)
+    MapLibreMapOptions()
+        .localIdeographFontFamily(LOCAL_IDEOGRAPH_FONT_FAMILY)
+        // TextureView 参与普通 View 合成，使 Compose/MIUI backdrop 能采集地图内容。
+        // 代价是额外一次纹理合成/显存拷贝；此处与地图底栏背景采集功能配套。
+        .textureMode(true)
 
 @Composable
 fun OsmMapViewContainer(
