@@ -229,6 +229,7 @@ fun MainScreen(
             uiState = uiState,
             isDark = isDark
         )
+        uiState.isFrameworkCheckPending && !uiState.isLSPosedActive -> InitializingScreen(isDark)
         !uiState.isLSPosedActive -> BlockingScreen(
             icon = Icons.Rounded.Extension,
             title = stringResource(R.string.lsposed_not_active),
