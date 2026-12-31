@@ -573,4 +573,13 @@
     <string name="route_diag_no_elevation">لا تتوفر بيانات ارتفاع لهذا المسار.</string>
     <string name="coordinate_input_datum">مرجع إحداثيات اللصق</string>
     <string name="done">تم</string>
+    <string name="theme_mode_title">الوضع الداكن</string>
+    <string name="theme_mode_desc">اختر ألوان الواجهة؛ ثبّت الوضع الفاتح إن كانت الخريطة الداكنة غير واضحة</string>
+    <string name="theme_mode_system">حسب النظام</string>
+    <string name="theme_mode_system_desc">يتغير مع تبديل النظام بين الفاتح والداكن</string>
+    <string name="theme_mode_light">فاتح دائماً</string>
+    <string name="theme_mode_light_desc">تبقى الواجهة والخريطة فاتحة بغض النظر عن إعداد النظام</string>
+    <string name="theme_mode_dark">داكن دائماً</string>
+    <string name="theme_mode_dark_desc">تبقى الواجهة والخريطة داكنة بغض النظر عن إعداد النظام</string>
+    <string name="theme_mode_note">هذا الخيار يغيّر ألوان التطبيق ونمط الخريطة فقط، ولا يعدّل إعدادات النظام ولا يؤثر على التطبيقات الأخرى.</string>
 </resources>
