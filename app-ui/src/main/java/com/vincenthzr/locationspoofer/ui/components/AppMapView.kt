@@ -75,7 +75,7 @@ fun AppMapView(
     val lifecycleOwner = LocalLifecycleOwner.current
     val isDark = isSystemInDarkTheme()
     var mapController by remember { mutableStateOf<AppMapController?>(null) }
-    var mapLoaded by remember(activeEngine = mapEngine) { mutableStateOf(false) }
+    var mapLoaded by remember(mapEngine) { mutableStateOf(false) }
     val latestOnMapLoaded by rememberUpdatedState(onMapLoaded)
     val handleMapLoaded = {
         if (!mapLoaded) {
