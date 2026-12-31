@@ -261,7 +261,8 @@ fun GoogleMapViewContainer(
     isDark: Boolean,
     modifier: Modifier,
     onMapReady: (AppMapController) -> Unit,
-    onControllerCreated: (AppMapController) -> Unit
+    onControllerCreated: (AppMapController) -> Unit,
+    onMapLoaded: () -> Unit = {}
 ) {
     val gmapView = remember {
         GMapView(context).apply {
@@ -298,6 +299,7 @@ fun GoogleMapViewContainer(
                     onControllerCreated(controller)
                     controller.setDarkMode(isDark, context)
                     onMapReady(controller)
+                    map.setOnMapLoadedCallback { onMapLoaded() }
                 }
             }
         },
