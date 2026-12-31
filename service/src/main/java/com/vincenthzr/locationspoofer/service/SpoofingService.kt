@@ -23,12 +23,22 @@ class SpoofingService : Service() {
     private lateinit var locationManager: LocationManager
     private var wakeLock: PowerManager.WakeLock? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var lastLat = 0.0
+    private var lastLng = 0.0
+    private var lastSpeedMs = 0.0
+    private var lastRouteMode = false
+    private var lastPaused = false
+    private var lastNotificationAt = 0L
 
     companion object {
         const val ACTION_START = "ACTION_START"
         const val ACTION_STOP = "ACTION_STOP"
+        const val ACTION_UPDATE = "ACTION_UPDATE"
         const val EXTRA_LAT = "EXTRA_LAT"
         const val EXTRA_LNG = "EXTRA_LNG"
+        const val EXTRA_SPEED_MS = "EXTRA_SPEED_MS"
+        const val EXTRA_ROUTE_MODE = "EXTRA_ROUTE_MODE"
+        const val EXTRA_PAUSED = "EXTRA_PAUSED"
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "SpoofingServiceChannel"
 
@@ -47,8 +57,19 @@ class SpoofingService : Service() {
             ACTION_START -> {
                 val lat = intent.getDoubleExtra(EXTRA_LAT, 0.0)
                 val lng = intent.getDoubleExtra(EXTRA_LNG, 0.0)
-                startSpoofing(lat, lng)
+                val speedMs = intent.getDoubleExtra(EXTRA_SPEED_MS, 0.0)
+                val routeMode = intent.getBooleanExtra(EXTRA_ROUTE_MODE, false)
+                val paused = intent.getBooleanExtra(EXTRA_PAUSED, false)
+                startSpoofing(lat, lng, speedMs, routeMode, paused)
             }
+
+            ACTION_UPDATE -> updateNotification(
+                intent.getDoubleExtra(EXTRA_LAT, lastLat),
+                intent.getDoubleExtra(EXTRA_LNG, lastLng),
+                intent.getDoubleExtra(EXTRA_SPEED_MS, lastSpeedMs),
+                intent.getBooleanExtra(EXTRA_ROUTE_MODE, lastRouteMode),
+                intent.getBooleanExtra(EXTRA_PAUSED, lastPaused)
+            )
 
             ACTION_STOP -> stopSpoofing()
         }
@@ -56,8 +77,14 @@ class SpoofingService : Service() {
     }
 
     @SuppressLint("WakelockTimeout")
-    private fun startSpoofing(lat: Double, lng: Double) {
+    private fun startSpoofing(lat: Double, lng: Double, speedMs: Double, routeMode: Boolean, paused: Boolean) {
         acquireWakeLock()
+        lastLat = lat
+        lastLng = lng
+        lastSpeedMs = speedMs.coerceAtLeast(0.0)
+        lastRouteMode = routeMode
+        lastPaused = paused
+        lastNotificationAt = System.currentTimeMillis()
 
         val launchIntent = packageManager.getLaunchIntentForPackage(packageName) ?: Intent()
         val pendingIntent = PendingIntent.getActivity(
