@@ -84,7 +84,8 @@ class MainActivity : ComponentActivity() {
                 LocalActivityResultRegistryOwner provides this@MainActivity
             ) {
                 val uiState by viewModel.uiState.collectAsState()
-                val isDark = AppThemeMode.resolveIsDark(uiState.themeMode, isSystemInDarkTheme())
+                val systemIsDark = isSystemInDarkTheme()
+                val isDark = AppThemeMode.resolveIsDark(uiState.themeMode, systemIsDark)
                 val colorScheme = if (isDark) AppColorSchemeDark else AppColorSchemeLight
                 val baseDensity = LocalDensity.current
                 val appDensity = remember(baseDensity.density, baseDensity.fontScale) {
@@ -101,7 +102,19 @@ class MainActivity : ComponentActivity() {
                         context
                     }
                 }
-                val configuration = wrappedContext.resources.configuration
+                // Propagate the selected theme through LocalConfiguration so descendants using
+                // isSystemInDarkTheme() follow the app preference without recreating the Activity.
+                val configuration = remember(wrappedContext, uiState.themeMode) {
+                    val base = wrappedContext.resources.configuration
+                    val night = AppThemeMode.uiModeNight(uiState.themeMode)
+                    if (night == 0) {
+                        base
+                    } else {
+                        android.content.res.Configuration(base).apply {
+                            uiMode = (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+                        }
+                    }
+                }
 
                 CompositionLocalProvider(
                     LocalContext provides wrappedContext,
