@@ -295,6 +295,12 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
         settingsManager.lastMapLng = lng
     }
 
+    fun getLastMapZoom(): Float? = settingsManager.lastMapZoom.takeIf { it > 0f }
+
+    fun setLastMapZoom(zoom: Float) {
+        if (zoom.isFinite() && zoom > 0f) settingsManager.lastMapZoom = zoom
+    }
+
     var satelliteCount: String
         get() = settingsManager.satelliteCount
         set(value) {
