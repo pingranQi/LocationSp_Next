@@ -36,6 +36,7 @@ import com.vincenthzr.locationspoofer.ui.liquid.FloatingBottomBarItem
 import com.vincenthzr.locationspoofer.ui.screen.spoofing.SpoofingIntent
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.utils.InitialViewport
+import com.vincenthzr.locationspoofer.utils.AppThemeMode
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.UpdateViewModel
 import com.vincenthzr.locationspoofer.viewmodel.getIgnoredVersion
@@ -76,6 +77,7 @@ enum class MainSubScreen {
     ManageData,
     Update,
     LanguageSettings,
+    ThemeSettings,
     MapEngineSettings,
     SignatureAuth,
     RootDiagnostics,
@@ -100,7 +102,7 @@ fun MainScaffoldScreen(
     var suppressCameraConfirmCount by remember { mutableIntStateOf(0) }
     val currentSelectedTab by rememberUpdatedState(selectedTab)
     val currentPickMode by rememberUpdatedState(uiState.mapPickMode)
-    val isDark = isSystemInDarkTheme()
+    val isDark = AppThemeMode.resolveIsDark(uiState.themeMode, isSystemInDarkTheme())
     val updateViewModel: UpdateViewModel = koinViewModel()
 
     val backdrop = rememberLayerBackdrop()
@@ -234,6 +236,7 @@ fun MainScaffoldScreen(
                         modifier = Modifier.fillMaxSize(),
                         mapEngine = uiState.mapEngine,
                         isDomestic = viewModel.isDomesticEnvironment(),
+                        isDarkOverride = isDark,
                         onMapReady = { controller ->
                             mapController = controller
                             controller.disableUiControls()
@@ -376,6 +379,7 @@ fun MainScaffoldScreen(
                             tabBarHeight = paddingValues.calculateBottomPadding(),
                             onNavigateToUpdate = { currentSubScreen = MainSubScreen.Update },
                             onNavigateToLanguage = { currentSubScreen = MainSubScreen.LanguageSettings },
+                            onNavigateToTheme = { currentSubScreen = MainSubScreen.ThemeSettings },
                             onNavigateToMapEngine = { currentSubScreen = MainSubScreen.MapEngineSettings },
                             onNavigateToSignatureAuth = { currentSubScreen = MainSubScreen.SignatureAuth },
                             onNavigateToRootDiagnostics = { currentSubScreen = MainSubScreen.RootDiagnostics },
@@ -436,6 +440,13 @@ fun MainScaffoldScreen(
                     )
 
                     MainSubScreen.LanguageSettings -> com.vincenthzr.locationspoofer.ui.screen.settings.LanguageSettingsScreen(
+                        viewModel = viewModel,
+                        uiState = uiState,
+                        isDark = isDark,
+                        onClose = { currentSubScreen = MainSubScreen.None }
+                    )
+
+                    MainSubScreen.ThemeSettings -> com.vincenthzr.locationspoofer.ui.screen.settings.ThemeSettingsScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,
