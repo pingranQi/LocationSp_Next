@@ -22,6 +22,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppMapType
 import com.vincenthzr.locationspoofer.data.model.MapEngine
+import com.vincenthzr.locationspoofer.data.model.MapPickMode
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 
 @Composable
@@ -30,6 +31,8 @@ fun MapTypeDialog(
     onMapTypeSelected: (AppMapType) -> Unit,
     currentMapEngine: MapEngine,
     onMapEngineSelected: (MapEngine) -> Unit,
+    currentPickMode: MapPickMode,
+    onPickModeSelected: (MapPickMode) -> Unit,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -199,6 +202,16 @@ fun MapTypeDialog(
 
                 Spacer(Modifier.height(4.dp))
 
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.map_pick_mode_section), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MiuixTypeOptionCard(stringResource(R.string.map_pick_mode_center), Icons.Rounded.CenterFocusStrong, currentPickMode == MapPickMode.CENTER, { onPickModeSelected(MapPickMode.CENTER) }, Modifier.weight(1f))
+                        MiuixTypeOptionCard(stringResource(R.string.map_pick_mode_tap), Icons.Rounded.TouchApp, currentPickMode == MapPickMode.TAP, { onPickModeSelected(MapPickMode.TAP) }, Modifier.weight(1f))
+                    }
+                    Text(stringResource(R.string.map_pick_mode_hint), fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                }
+                Spacer(Modifier.height(4.dp))
                 Button(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(14.dp),
