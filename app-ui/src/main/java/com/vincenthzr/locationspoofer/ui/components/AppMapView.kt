@@ -51,6 +51,8 @@ interface AppMapController {
     val cameraZoom: Float?
     fun setOnCameraChangeListener(onFinish: (lat: Double, lng: Double) -> Unit)
     fun setOnCameraMoveListener(onMove: (lat: Double, lng: Double) -> Unit)
+    fun setOnMapClickListener(onClick: (lat: Double, lng: Double) -> Unit)
+    fun setPickMarker(lat: Double?, lng: Double?)
     fun disableUiControls()
     fun setMapType(type: AppMapType)
     fun setDarkMode(isDark: Boolean, context: android.content.Context)
