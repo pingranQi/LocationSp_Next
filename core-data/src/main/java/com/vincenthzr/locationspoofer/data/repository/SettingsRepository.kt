@@ -32,6 +32,12 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
     fun setThemeMode(value: String) { settingsManager.themeMode = value }
 
     fun getLanguage(): String = settingsManager.language
+    fun getAppIconStyle(): String = settingsManager.appIconStyle
+
+    fun setAppIconStyle(value: String) {
+        settingsManager.appIconStyle = value
+    }
+
 
     fun setLanguage(value: String) {
         settingsManager.language = value
