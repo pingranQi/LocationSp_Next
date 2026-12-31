@@ -131,6 +131,12 @@ object RouteEngine {
         }
         val profile = paceProfile(config, speed, startTime)
         val raw = profile.stepsAt(distance)
+        // On a fresh Hook process, align the baseline first; do not add all historical steps at once.
+        if (stepRawMark <= 0.0) {
+            stepDistanceMark = distance
+            stepRawMark = raw
+            return 0.0
+        }
         val delta = if (distance < stepDistanceMark) 0.0 else (raw - stepRawMark).coerceAtLeast(0.0)
         stepDistanceMark = distance
         stepRawMark = raw
