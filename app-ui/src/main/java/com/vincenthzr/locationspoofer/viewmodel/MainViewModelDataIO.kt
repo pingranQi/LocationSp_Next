@@ -449,8 +449,8 @@ internal fun MainViewModel.exportEnvironmentData(
                     mapEngine = settingsRepository.getMapEngine(),
                     mapPickMode = settingsRepository.mapPickMode.name,
                     keepLastMapPosition = settingsRepository.keepLastMapPosition,
-                    customTileUrl = settingsRepository.customTileUrl,
-                    customSearchUrl = settingsRepository.customSearchUrl,
+                    customTileUrl = settingsRepository.getCustomTileUrl(),
+                    customSearchUrl = settingsRepository.getCustomSearchUrl(),
                     routeRunMode = settingsRepository.routeRunMode,
                     routeSimMode = settingsRepository.routeSimMode,
                     routeCustomSpeedMs = settingsRepository.routeCustomSpeedMs,
@@ -658,8 +658,8 @@ internal fun MainViewModel.applyImportPackage(
                         settingsRepository.mapPickMode = com.vincenthzr.locationspoofer.data.model.MapPickMode.fromName(it)
                     }
                     s.keepLastMapPosition?.let { settingsRepository.keepLastMapPosition = it }
-                    s.customTileUrl?.let { settingsRepository.customTileUrl = it }
-                    s.customSearchUrl?.let { settingsRepository.customSearchUrl = it }
+                    s.customTileUrl?.let { settingsRepository.setCustomTileUrl(it) }
+                    s.customSearchUrl?.let { settingsRepository.setCustomSearchUrl(it) }
                     s.routeRunMode?.let { settingsRepository.routeRunMode = it }
                     s.routeSimMode?.let { settingsRepository.routeSimMode = it }
                     s.routeCustomSpeedMs?.let { settingsRepository.routeCustomSpeedMs = it }
