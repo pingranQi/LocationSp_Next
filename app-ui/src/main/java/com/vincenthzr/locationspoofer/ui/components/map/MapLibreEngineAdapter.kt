@@ -398,7 +398,7 @@ class MapLibreControllerImpl(
                 Style.Builder().fromJson(buildRasterStyleJson(custom))
 
             isDarkMode ->
-                Style.Builder().fromJson(darkVectorStyleJson())
+                darkVectorStyleBuilder()
 
             else ->
                 Style.Builder().fromUri(VECTOR_LIGHT_STYLE_URL)
@@ -408,12 +408,15 @@ class MapLibreControllerImpl(
         }
     }
 
-    /** Load the bundled dark vector style; fall back to the upstream hosted style if resource IO fails. */
-    private fun darkVectorStyleJson(): String = runCatching {
-        context.resources.openRawResource(R.raw.map_style_dark_ofm)
+    /** Load the bundled dark vector style; use fromUri for the online fallback (not fromJson). */
+    private fun darkVectorStyleBuilder(): Style.Builder = runCatching {
+        val json = context.resources.openRawResource(R.raw.map_style_dark_ofm)
             .bufferedReader()
             .use { it.readText() }
-    }.getOrElse { VECTOR_DARK_STYLE_URL }
+        Style.Builder().fromJson(json)
+    }.getOrElse {
+        Style.Builder().fromUri(VECTOR_DARK_STYLE_URL)
+    }
 
     /** 读取用户自定义瓦片地址；留空表示使用内置 OpenFreeMap 矢量样式。 */
     private fun customTileUrl(): String = context
