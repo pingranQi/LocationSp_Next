@@ -769,7 +769,7 @@ Error details: %s</string>
     <string name="theme_mode_light_desc">Keep the UI and map light regardless of the system setting</string>
     <string name="theme_mode_dark">Always dark</string>
     <string name="theme_mode_dark_desc">Keep the UI and map dark regardless of the system setting</string>
-    <string name="theme_mode_note">This only changes the app's own palette and map style. It does not modify system settings or affect other apps.</string>
+    <string name="theme_mode_note">This changes only the application palette and map style. It does not modify system settings or affect other apps.</string>
     <string name="section_position">Places &amp; Routes</string>
     <string name="section_position_desc">Saved places, routes and collected data</string>
     <string name="section_simulation">Simulation Settings</string>
