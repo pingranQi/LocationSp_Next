@@ -9,3 +9,4 @@ object AppIconStyle {
 
     fun normalize(raw: String?): String =
         if (raw != null && raw in all()) raw else LIGHT
+}
