@@ -257,6 +257,8 @@ class RoutePath(points: List<LatLng>, waitSeconds: List<Double> = emptyList()) {
         val window = maxOf(MIN_TURN_SMOOTH_M, speed * TURN_SMOOTH_SEC)
         val half = window / 2.0
         val turnIndex = kotlin.math.round(traveled / totalDistance)
+        // There is no turn at route start; do not blend around a fictitious turn at distance zero.
+        if (turnIndex < 1.0) return rawBearing
         val signed = traveled - turnIndex * totalDistance
         if (kotlin.math.abs(signed) >= half) return rawBearing
         val base = GeoMath.bearing(points.first(), points[1]).toDouble()
