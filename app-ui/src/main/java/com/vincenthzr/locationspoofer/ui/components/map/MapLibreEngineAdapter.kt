@@ -5,6 +5,7 @@ package com.vincenthzr.locationspoofer.ui.components.map
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -57,10 +58,11 @@ import org.maplibre.geojson.Polygon
  */
 class MapLibreControllerImpl(
     private val map: MapLibreMap,
-    private val context: Context
+    private val context: Context,
+    initialDark: Boolean = false
 ) : AppMapController {
 
-    private var isDarkMode: Boolean = false
+    private var isDarkMode: Boolean = initialDark
     private var currentMapType: AppMapType = AppMapType.NORMAL
     private var styleApplied: Boolean = false
 
@@ -310,6 +312,7 @@ class MapLibreControllerImpl(
             val target = map.cameraPosition.target ?: return null
             return wgs84ToGcj02(target.latitude, target.longitude).second
         }
+    override val cameraZoom: Float? get() = map.cameraPosition.zoom
 
     override fun setOnCameraChangeListener(onFinish: (lat: Double, lng: Double) -> Unit) {
         cameraFinishListener = onFinish
@@ -502,6 +505,9 @@ private fun ensureMapLibreInitialized(context: Context) {
 // 使用 Android 系统字体绘制汉字，避免首屏逐个下载 CJK glyph range。
 private const val LOCAL_IDEOGRAPH_FONT_FAMILY = "sans-serif"
 
+private const val DARK_CANVAS_COLOR = 0xFF0A0A0B.toInt()
+private const val LIGHT_CANVAS_COLOR = 0xFFF6F8FA.toInt()
+
 private fun mapLibreOptions(): MapLibreMapOptions =
     MapLibreMapOptions()
         .localIdeographFontFamily(LOCAL_IDEOGRAPH_FONT_FAMILY)
@@ -520,7 +526,14 @@ fun OsmMapViewContainer(
 ) {
     val mapView = remember {
         ensureMapLibreInitialized(context)
-        MapView(context, mapLibreOptions()).apply { onCreate(null) }
+        MapView(context, mapLibreOptions()).apply {
+            setBackgroundColor(if (isDark) DARK_CANVAS_COLOR else LIGHT_CANVAS_COLOR)
+            onCreate(null)
+        }
+    }
+
+    LaunchedEffect(isDark) {
+        mapView.setBackgroundColor(if (isDark) DARK_CANVAS_COLOR else LIGHT_CANVAS_COLOR)
     }
 
     DisposableEffect(lifecycleOwner.lifecycle) {
@@ -551,7 +564,7 @@ fun OsmMapViewContainer(
         factory = {
             mapView.apply {
                 getMapAsync { map ->
-                    val controller = MapLibreControllerImpl(map, context)
+                    val controller = MapLibreControllerImpl(map, context, initialDark = isDark)
                     controller.setMapType(AppMapType.NORMAL)
                     controller.setDarkMode(isDark, context)
 
