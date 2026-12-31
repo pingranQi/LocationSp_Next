@@ -97,6 +97,10 @@ fun ImportExportSelectionDialog(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
+                    SectionHeader(
+                        title = stringResource(R.string.section_position),
+                        subtitle = stringResource(R.string.section_position_desc)
+                    )
                     SelectionRow(
                         label = stringResource(R.string.category_collected_data),
                         count = counts.locations,
@@ -127,6 +131,23 @@ fun ImportExportSelectionDialog(
                         showCount = false,
                         checked = selection.settings,
                         onCheckedChange = { selection = selection.copy(settings = it) }
+                    )
+
+                    SectionHeader(
+                        title = stringResource(R.string.section_gait),
+                        subtitle = stringResource(R.string.section_gait_desc)
+                    )
+                    SelectionRow(
+                        label = stringResource(R.string.category_gait_template),
+                        count = counts.gaitTemplate,
+                        warning = stringResource(R.string.category_gait_template_warning),
+                        checked = selection.gaitTemplate,
+                        onCheckedChange = { selection = selection.copy(gaitTemplate = it) }
+                    )
+
+                    SectionHeader(
+                        title = stringResource(R.string.section_api),
+                        subtitle = stringResource(R.string.section_api_desc)
                     )
                     SelectionRow(
                         label = stringResource(R.string.category_api_keys),
@@ -164,6 +185,18 @@ fun ImportExportSelectionDialog(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, subtitle: String) {
+    Column(modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)) {
+        Text(text = title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AccentBlue)
+        Text(
+            text = subtitle,
+            fontSize = 10.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+        )
     }
 }
 
