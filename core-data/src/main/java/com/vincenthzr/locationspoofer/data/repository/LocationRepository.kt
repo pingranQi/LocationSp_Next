@@ -113,6 +113,7 @@ class LocationRepository(
         SpoofingState.simMode = simMode
         SpoofingState.simBearing = simBearing
         SpoofingState.simSpeedMs = speedMs
+        SpoofingState.isPaused = false
         SpoofingState.wifiJson = wifiJson
         SpoofingState.cellJson = cellJson
         SpoofingState.bluetoothJson = bluetoothJson
