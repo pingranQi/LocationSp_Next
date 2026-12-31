@@ -264,6 +264,14 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
         get() = MapPickMode.fromName(settingsManager.mapPickMode)
         set(value) { settingsManager.mapPickMode = value.name }
 
+    var customTileUrl: String
+        get() = settingsManager.customTileUrl
+        set(value) { settingsManager.customTileUrl = value }
+
+    var customSearchUrl: String
+        get() = settingsManager.customSearchUrl
+        set(value) { settingsManager.customSearchUrl = value }
+
     /**
      * 路线模拟：记住上一次选择的运行模式 / 巡航速度档位 / 自定义速度。
      * 只做持久化，不影响任何算法；默认值与旧硬编码默认值保持一致，升级后行为不变。
