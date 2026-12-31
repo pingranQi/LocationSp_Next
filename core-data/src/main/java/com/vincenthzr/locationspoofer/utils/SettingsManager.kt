@@ -33,6 +33,12 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("is_dark_mode", true)
         set(value) = prefs.edit().putBoolean("is_dark_mode", value).apply()
 
+    var themeMode: String
+        get() = prefs.getString("theme_mode", AppThemeMode.SYSTEM)?.let { raw ->
+            AppThemeMode.all().firstOrNull { it == raw } ?: AppThemeMode.SYSTEM
+        } ?: AppThemeMode.SYSTEM
+        set(value) = prefs.edit().putString("theme_mode", value).apply()
+
     var language: String
         get() = prefs.getString("language", "") ?: ""
         set(value) = prefs.edit().putString("language", value).apply()
