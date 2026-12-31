@@ -551,8 +551,8 @@ fun RouteTab(
                     onFinishSelecting = {
                         viewModel.finishSelectingPoints()
                     },
-                    onRestartSelecting = {
-                        viewModel.restartSelectingPoints()
+                    onBackToSelecting = {
+                        viewModel.backToSelectingPoints()
                     },
                     onSaveRoute = { showSaveRouteDialog = true },
                     onStartPlanning = { viewModel.prepareRouteSimulationOptions { showConfigDialog = true } },
