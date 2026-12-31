@@ -770,4 +770,14 @@ Error details: %s</string>
     <string name="theme_mode_dark">Always dark</string>
     <string name="theme_mode_dark_desc">Keep the UI and map dark regardless of the system setting</string>
     <string name="theme_mode_note">This only changes the app's own palette and map style. It does not modify system settings or affect other apps.</string>
+    <string name="section_position">Places &amp; Routes</string>
+    <string name="section_position_desc">Saved places, routes and collected data</string>
+    <string name="section_simulation">Simulation Settings</string>
+    <string name="section_simulation_desc">Map options, cruise speed, motion realism</string>
+    <string name="section_gait">Gait Template</string>
+    <string name="section_gait_desc">Your personal step pattern, chosen separately</string>
+    <string name="section_api">API Keys</string>
+    <string name="section_api_desc">Developer credentials, share with care</string>
+    <string name="category_gait_template">Gait template</string>
+    <string name="category_gait_template_warning">Biometric walking data — omit when sharing</string>
 </resources>
