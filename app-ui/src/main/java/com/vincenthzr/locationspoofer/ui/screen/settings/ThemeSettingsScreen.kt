@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,8 +37,11 @@ import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
 import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
 import com.vincenthzr.locationspoofer.utils.AppThemeMode
+import com.vincenthzr.locationspoofer.utils.AppIconStyle
+import com.vincenthzr.locationspoofer.ui.util.LauncherIconSwitcher
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.selectThemeMode
+import com.vincenthzr.locationspoofer.viewmodel.selectAppIconStyle
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 
 /**
@@ -59,6 +63,7 @@ fun ThemeSettingsScreen(
     onClose: () -> Unit
 ) {
     BackHandler(onBack = onClose)
+    val context = LocalContext.current
 
     Box(
         modifier = Modifier
@@ -197,6 +202,80 @@ fun ThemeSettingsScreen(
                         // 说明这一项只改界面配色，不涉及地图引擎本身
                         Text(
                             text = stringResource(R.string.theme_mode_note),
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.42f)
+                        )
+                    }
+
+                    MiuixCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 18.dp,
+                        insideMargin = PaddingValues(16.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(AccentBlue.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.DarkMode, null, tint = AccentBlue, modifier = Modifier.size(19.dp))
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.app_icon_title),
+                                    fontSize = 15.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(R.string.app_icon_desc),
+                                    fontSize = 11.5.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ThemeOptionRow(
+                                icon = Icons.Rounded.LightMode,
+                                titleRes = R.string.app_icon_light,
+                                subtitleRes = R.string.app_icon_light_desc,
+                                selected = uiState.appIconStyle == AppIconStyle.LIGHT,
+                                isDark = isDark,
+                                onSelect = {
+                                    viewModel.selectAppIconStyle(AppIconStyle.LIGHT)
+                                    val ok = LauncherIconSwitcher.apply(context, AppIconStyle.LIGHT)
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        context.getString(if (ok) R.string.app_icon_applied else R.string.app_icon_failed),
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            )
+                            ThemeOptionRow(
+                                icon = Icons.Rounded.DarkMode,
+                                titleRes = R.string.app_icon_dark,
+                                subtitleRes = R.string.app_icon_dark_desc,
+                                selected = uiState.appIconStyle == AppIconStyle.DARK,
+                                isDark = isDark,
+                                onSelect = {
+                                    viewModel.selectAppIconStyle(AppIconStyle.DARK)
+                                    val ok = LauncherIconSwitcher.apply(context, AppIconStyle.DARK)
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        context.getString(if (ok) R.string.app_icon_applied else R.string.app_icon_failed),
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(R.string.app_icon_note),
                             fontSize = 11.sp,
                             lineHeight = 16.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.42f)
