@@ -1,5 +1,7 @@
 package com.vincenthzr.locationspoofer.data.model
 
+import com.vincenthzr.locationspoofer.data.model.MapPickMode
+
 import androidx.annotation.StringRes
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.utils.GaitTemplate
@@ -105,6 +107,7 @@ data class AppState(
     val useGaitTemplate: Boolean = false,
     val gaitRecording: GaitRecordingState = GaitRecordingState.Idle,
     val keepLastMapPosition: Boolean = true,
+    val mapPickMode: MapPickMode = MapPickMode.CENTER,
     val isTestingRootSetup: Boolean = false,
     val rootSetupTestResult: RootSetupTestResult? = null,
     val isRestartingHookedApps: Boolean = false,
