@@ -38,10 +38,11 @@ class LocationApp : Application(), XposedServiceHelper.OnServiceListener {
             com.baidu.mapapi.SDKInitializer.setApiKey(baiduApiKey)
         }
 
+        // 百度 SDK 的重量级 initialize() 延迟到首次创建百度地图时执行。
+        // 隐私同意与坐标类型仍在启动期设置，确保初始化前置配置已完成。
         try {
             com.baidu.mapapi.SDKInitializer.setAgreePrivacy(this, true)
             com.baidu.mapapi.SDKInitializer.setCoordType(com.baidu.mapapi.CoordType.GCJ02)
-            com.baidu.mapapi.SDKInitializer.initialize(this)
         } catch (e: Exception) {
             e.printStackTrace()
         }
