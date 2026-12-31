@@ -319,7 +319,7 @@ class MapLibreControllerImpl(
             val target = map.cameraPosition.target ?: return null
             return wgs84ToGcj02(target.latitude, target.longitude).second
         }
-    override val cameraZoom: Float? get() = map.cameraPosition.zoom.toFloat()
+    override val cameraZoom: Double? get() = map.cameraPosition.zoom
 
     override fun setOnCameraChangeListener(onFinish: (lat: Double, lng: Double) -> Unit) {
         cameraFinishListener = onFinish
