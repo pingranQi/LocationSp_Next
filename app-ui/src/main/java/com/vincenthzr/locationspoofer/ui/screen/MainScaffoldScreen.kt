@@ -39,9 +39,13 @@ import com.vincenthzr.locationspoofer.viewmodel.getIgnoredVersion
 import com.vincenthzr.locationspoofer.viewmodel.handleSpoofingIntent
 import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
 import com.vincenthzr.locationspoofer.viewmodel.setIgnoredVersion
+import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+
+// 首屏地图优先：延后后台更新检查，避免与地图样式/瓦片请求争抢启动资源。
+private const val STARTUP_UPDATE_CHECK_DELAY_MS = 6_000L
 
 enum class BottomTab(val icon: ImageVector) {
     Location(Icons.Rounded.MyLocation),
@@ -102,8 +106,9 @@ fun MainScaffoldScreen(
     }
     val latestRelease = targetReleases.firstOrNull()
 
-    // 软件启动进入主界面时，立即在后台检索是否有新版本发布
+    // 更新检查会占用网络与 CPU，延后执行以优先完成地图首屏加载。
     LaunchedEffect(Unit) {
+        delay(STARTUP_UPDATE_CHECK_DELAY_MS)
         updateViewModel.fetchReleases()
     }
 
