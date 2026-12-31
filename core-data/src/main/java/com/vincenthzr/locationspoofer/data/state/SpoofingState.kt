@@ -17,6 +17,8 @@ object SpoofingState {
     var bluetoothJson = "[]"
     var simMode = "STILL"
     var simBearing = 0f
+    var simSpeedMs = 0.0
+    var isPaused = false
     var startTimestamp = 0L
     var routeJson = "[]"
     var isRouteMode = false
