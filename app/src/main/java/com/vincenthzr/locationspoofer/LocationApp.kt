@@ -5,6 +5,8 @@ import com.amap.api.location.AMapLocationClient
 import com.amap.api.maps.MapsInitializer
 import com.amap.api.services.core.ServiceSettings
 import com.vincenthzr.locationspoofer.di.appModules
+import com.vincenthzr.locationspoofer.ui.util.LauncherIconSwitcher
+import com.vincenthzr.locationspoofer.utils.AppIconStyle
 import com.vincenthzr.locationspoofer.utils.XposedModuleStatus
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
@@ -18,6 +20,7 @@ class LocationApp : Application(), XposedServiceHelper.OnServiceListener {
         super.onCreate()
 
         val prefs = getSharedPreferences("app_settings", MODE_PRIVATE)
+        LauncherIconSwitcher.apply(this, prefs.getString("app_icon_style", AppIconStyle.LIGHT) ?: AppIconStyle.LIGHT)
         MapsInitializer.updatePrivacyShow(this, true, true)
         MapsInitializer.updatePrivacyAgree(this, true)
         ServiceSettings.updatePrivacyShow(this, true, true)
