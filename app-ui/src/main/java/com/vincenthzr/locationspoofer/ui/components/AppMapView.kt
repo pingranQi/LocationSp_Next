@@ -48,7 +48,7 @@ interface AppMapController {
     fun moveCamera(lat: Double, lng: Double, zoom: Float? = null)
     val cameraTargetLat: Double?
     val cameraTargetLng: Double?
-    val cameraZoom: Float?
+    val cameraZoom: Double?
     fun setOnCameraChangeListener(onFinish: (lat: Double, lng: Double) -> Unit)
     fun setOnCameraMoveListener(onMove: (lat: Double, lng: Double) -> Unit)
     fun setOnMapClickListener(onClick: (lat: Double, lng: Double) -> Unit)
