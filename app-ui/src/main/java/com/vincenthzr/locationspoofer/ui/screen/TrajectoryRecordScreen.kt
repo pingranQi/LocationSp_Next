@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Switch
@@ -298,6 +299,38 @@ fun TrajectoryRecordScreen(
                             color = AppColors.textSecondary(isDark),
                             fontSize = 12.sp
                         )
+                    }
+                }
+
+                if (recording && uiState.autoCloseTrajectoryLoop && uiState.trajectoryLoopReady) {
+                    MiuixCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 18.dp,
+                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = AccentGreen,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.trajectory_loop_ready),
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = AccentGreen
+                                )
+                                Text(
+                                    text = stringResource(R.string.trajectory_close_loop_desc),
+                                    fontSize = 11.sp,
+                                    color = AppColors.textSecondary(isDark),
+                                    lineHeight = 15.sp
+                                )
+                            }
+                        }
                     }
                 }
 
