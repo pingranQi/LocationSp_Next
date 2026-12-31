@@ -177,7 +177,7 @@ jobs:
 
       - name: Build APKs
         id: build
-        continue-on-error: true
+        # 不设 continue-on-error：Gradle 编译失败必须在本步骤直接判定失败。
         env:
           # Build-only scope; the key is not exposed to unrelated workflow steps.
           GOOGLE_MAPS_API_KEY: ${{ inputs.google_maps_api_key }}
@@ -205,10 +205,15 @@ jobs:
           find app/build -maxdepth 2 -type d 2>/dev/null | head -n 30 || true
           echo "=== 全仓库 *.apk ==="
           find . -name "*.apk" -type f -not -path "./.git/*" 2>/dev/null | head -n 30 || true
+          if [ "$RC" -ne 0 ]; then
+            echo "=== 编译失败，关键错误 ==="
+            grep -nE "FAILURE:|What went wrong|^e: |error:|Caused by:|Execution failed|Could not (find|resolve|compile|download)|A problem occurred" gradle-build.log 2>/dev/null | head -n 25 || true
+          fi
           exit $RC
 
       - name: Collect APKs
         id: collect
+        if: ${{ steps.build.outcome == 'success' }}
         run: |
           mkdir -p dist
           # 不写死 APK 输出目录：AGP 9 配合 ABI 拆分时产物路径随版本变化，
@@ -307,6 +312,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify build produced APKs
+        if: ${{ steps.build.outcome == 'success' }}
         run: |
           if [ "${{ steps.collect.outputs.APK_COUNT }}" = "0" ]; then
             echo "::error::没有产出任何 APK"
@@ -315,7 +321,7 @@ jobs:
           echo "产出 ${{ steps.collect.outputs.APK_COUNT }} 个 APK"
 
       - name: Publish APKs to GitHub Release
-        if: ${{ steps.build.outcome == 'success' }}
+        if: ${{ steps.build.outcome == 'success' && steps.collect.outcome == 'success' }}
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: debug-build-${{ github.run_number }}
