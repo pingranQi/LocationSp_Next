@@ -123,6 +123,31 @@ object TrajectoryGeometry {
         return leftPair to rightPair
     }
 
+    /**
+     * Web Mercator ground resolution at a latitude and zoom level, in meters per pixel.
+     */
+    fun metersPerPixel(zoom: Double, lat: Double): Double {
+        if (!zoom.isFinite()) return 0.0
+        val z = zoom.coerceIn(2.0, 22.0)
+        val latRad = Math.toRadians(lat.coerceIn(-85.0, 85.0))
+        val mpp = 156543.03392804097 * Math.cos(latRad) / Math.pow(2.0, z)
+        return mpp.coerceIn(0.05, 5000.0)
+    }
+
+    /**
+     * Ground length needed for a stable on-screen arrow size across zoom levels.
+     * Falls back to the historical fixed length when an engine has no zoom value.
+     */
+    fun arrowLengthForPixels(
+        zoom: Double?,
+        lat: Double,
+        pixels: Double,
+        fallbackM: Double = DEFAULT_ARROW_LENGTH_M
+    ): Double {
+        if (zoom == null || !zoom.isFinite() || !pixels.isFinite() || pixels < 0.0) return fallbackM
+        return (pixels * metersPerPixel(zoom, lat)).coerceIn(0.5, 500.0)
+    }
+
     private fun destinationFrom(
         lat: Double,
         lng: Double,
