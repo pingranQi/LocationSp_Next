@@ -325,6 +325,7 @@
     <string name="map_pick_mode_center">الاختيار من مركز الشاشة</string>
     <string name="map_pick_mode_tap">الاختيار بالنقر</string>
     <string name="map_pick_mode_hint">مركز الشاشة: حرّك الخريطة لاختيار النقطة في الوسط. النقر: انقر على الموقع مباشرة، والتحريك يغيّر مجال العرض فقط.</string>
+    <string name="route_tap_pick_first">انقر على الخريطة لاختيار نقطة المسار أولاً</string>
     <string name="auto_match">مطابقة تلقائية</string>
     <string name="local_collected_points_format">إجمالي %d نقطة تجميع محلية</string>
     <string name="search_remark_coord_hint">البحث في الملاحظات أو الأماكن أو الإحداثيات...</string>
