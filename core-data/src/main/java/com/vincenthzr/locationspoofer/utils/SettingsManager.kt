@@ -40,6 +40,11 @@ class SettingsManager(context: Context) {
         set(value) = prefs.edit().putString("theme_mode", value).apply()
 
     var language: String
+    /** Desktop launcher icon style; unknown or missing values fall back to light. */
+    var appIconStyle: String
+        get() = AppIconStyle.normalize(prefs.getString("app_icon_style", null))
+        set(value) = prefs.edit().putString("app_icon_style", AppIconStyle.normalize(value)).apply()
+
         get() = prefs.getString("language", "") ?: ""
         set(value) = prefs.edit().putString("language", value).apply()
 
