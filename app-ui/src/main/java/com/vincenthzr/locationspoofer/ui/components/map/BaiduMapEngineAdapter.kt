@@ -16,6 +16,25 @@ import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapMarker
 import com.vincenthzr.locationspoofer.ui.components.MarkerType
 
+// 百度 SDK 仅在用户真正创建百度地图时初始化，避免默认 OSM 路径承担冷启动成本。
+private val baiduInitLock = Any()
+
+@Volatile
+private var baiduInitialized = false
+
+private fun ensureBaiduInitialized(context: Context) {
+    if (baiduInitialized) return
+    synchronized(baiduInitLock) {
+        if (baiduInitialized) return
+        try {
+            com.baidu.mapapi.SDKInitializer.initialize(context.applicationContext)
+        } catch (e: Throwable) {
+            e.printStackTrace()
+        }
+        baiduInitialized = true
+    }
+}
+
 class BaiduMapControllerImpl(
     private val map: BaiduMap,
     private val mapView: TextureMapView,
@@ -264,6 +283,7 @@ fun BaiduMapViewContainer(
     onControllerCreated: (AppMapController) -> Unit
 ) {
     val baiduMapView = remember {
+        ensureBaiduInitialized(context)
         TextureMapView(context)
     }
 
