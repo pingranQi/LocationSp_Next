@@ -76,7 +76,8 @@ class TrajectoryTrack(points: List<TrajectoryPoint>) {
         var lo = 0
         var hi = points.size - 1
         while (lo < hi) {
-            val mid = (lo + hi) / 2
+            // 上取整：lo = mid 时，下取整在 lo=0/hi=1 会永远停在 0。
+            val mid = (lo + hi + 1) / 2
             if (points[mid].tOffsetSec <= elapsedSec) lo = mid else hi = mid - 1
         }
         val a = points[lo]
