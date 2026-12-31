@@ -28,6 +28,7 @@ import com.vincenthzr.locationspoofer.ui.BuildConfig
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.data.model.MapPickMode
+import com.vincenthzr.locationspoofer.data.model.MapPickMode
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapView
 import com.vincenthzr.locationspoofer.ui.liquid.AndroidFloatingBottomBar
@@ -152,6 +153,16 @@ fun MainScaffoldScreen(
         if (selectedTab == 0) {
             mapController?.clear()
             mapController?.setMapType(uiState.mapType)
+        }
+    }
+
+    LaunchedEffect(selectedTab, mapController, uiState.mapPickMode) {
+        if (selectedTab != BottomTab.Location.ordinal) return@LaunchedEffect
+        val controller = mapController ?: return@LaunchedEffect
+        controller.setOnMapClickListener { lat, lng ->
+            if (uiState.mapPickMode == MapPickMode.TAP) {
+                viewModel.handleSpoofingIntent(SpoofingIntent.ConfirmMapPoint(lat, lng))
+            }
         }
     }
 
