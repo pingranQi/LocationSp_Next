@@ -68,6 +68,7 @@ typealias GaodeMarkerHelper = com.vincenthzr.locationspoofer.ui.components.map.G
 fun AppMapView(
     mapEngine: MapEngine,
     isDomestic: Boolean,
+    isDarkOverride: Boolean? = null,
     modifier: Modifier = Modifier,
     showLoadingOverlay: Boolean = true,
     onMapReady: (AppMapController) -> Unit,
@@ -75,7 +76,7 @@ fun AppMapView(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val isDark = isSystemInDarkTheme()
+    val isDark = isDarkOverride ?: isSystemInDarkTheme()
     var mapController by remember { mutableStateOf<AppMapController?>(null) }
     var mapLoaded by remember(mapEngine) { mutableStateOf(false) }
     val latestOnMapLoaded by rememberUpdatedState(onMapLoaded)
