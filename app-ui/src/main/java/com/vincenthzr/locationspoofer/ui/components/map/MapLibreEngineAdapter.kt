@@ -554,6 +554,39 @@ fun OsmMapViewContainer(
                     val controller = MapLibreControllerImpl(map, context)
                     controller.setMapType(AppMapType.NORMAL)
                     controller.setDarkMode(isDark, context)
+
+                    // 样式加载后首帧即视为地图可见；fully=false 也可能已有部分瓦片。
+                    // 另设失败与硬超时兜底，避免 loading 遮罩永久覆盖可操作地图。
+                    var notified = false
+                    var styleLoaded = false
+                    val notifyLoaded = {
+                        if (!notified) {
+                            notified = true
+                            onMapLoaded()
+                        }
+                    }
+
+                    val styleListener = MapView.OnDidFinishLoadingStyleListener {
+                        styleLoaded = true
+                    }
+                    mapView.addOnDidFinishLoadingStyleListener(styleListener)
+
+                    var frameListener: MapView.OnDidFinishRenderingFrameListener? = null
+                    frameListener = MapView.OnDidFinishRenderingFrameListener { _, _, _ ->
+                        if (styleLoaded) {
+                            frameListener?.let { mapView.removeOnDidFinishRenderingFrameListener(it) }
+                            notifyLoaded()
+                        }
+                    }
+                    frameListener?.let { mapView.addOnDidFinishRenderingFrameListener(it) }
+
+                    val failListener = MapView.OnDidFailLoadingMapListener {
+                        notifyLoaded()
+                    }
+                    mapView.addOnDidFailLoadingMapListener(failListener)
+
+                    // 硬超时只负责释放遮罩，不代表瓦片已完整加载。
+                    mapView.postDelayed({ notifyLoaded() }, 2500L)
                     onControllerCreated(controller)
                     onMapReady(controller)
                 }
