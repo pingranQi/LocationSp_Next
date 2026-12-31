@@ -4,7 +4,6 @@ import android.app.Application
 import com.amap.api.location.AMapLocationClient
 import com.amap.api.maps.MapsInitializer
 import com.amap.api.services.core.ServiceSettings
-import com.google.android.libraries.places.api.Places
 import com.vincenthzr.locationspoofer.di.appModules
 import com.vincenthzr.locationspoofer.utils.XposedModuleStatus
 import org.koin.android.ext.koin.androidContext
@@ -47,14 +46,7 @@ class LocationApp : Application(), XposedServiceHelper.OnServiceListener {
             e.printStackTrace()
         }
 
-        val googleApiKey = prefs.getString("google_api_key", "")
-        if (!Places.isInitialized() && !googleApiKey.isNullOrBlank()) {
-            try {
-                Places.initialize(this, googleApiKey)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
+        // Google Places is initialized lazily on the first search request.
 
         startKoin {
             androidLogger()
