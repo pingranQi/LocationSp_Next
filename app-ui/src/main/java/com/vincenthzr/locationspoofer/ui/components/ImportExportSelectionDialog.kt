@@ -125,6 +125,10 @@ fun ImportExportSelectionDialog(
                         checked = selection.appCoordinateSystems,
                         onCheckedChange = { selection = selection.copy(appCoordinateSystems = it) }
                     )
+                    SectionHeader(
+                        title = stringResource(R.string.section_simulation),
+                        subtitle = stringResource(R.string.section_simulation_desc)
+                    )
                     SelectionRow(
                         label = stringResource(R.string.category_app_settings),
                         count = counts.settings,
