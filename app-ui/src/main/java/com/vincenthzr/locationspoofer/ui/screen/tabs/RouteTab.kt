@@ -72,6 +72,7 @@ import com.vincenthzr.locationspoofer.viewmodel.setEnableStepSimulation
 import com.vincenthzr.locationspoofer.viewmodel.setIsAutoCadence
 import com.vincenthzr.locationspoofer.viewmodel.setMapEngine
 import com.vincenthzr.locationspoofer.viewmodel.setMapType
+import com.vincenthzr.locationspoofer.viewmodel.setMapPickMode
 import com.vincenthzr.locationspoofer.viewmodel.setRouteRunMode
 import com.vincenthzr.locationspoofer.viewmodel.setRouteSimMode
 import com.vincenthzr.locationspoofer.viewmodel.setSatelliteCount
@@ -716,6 +717,8 @@ fun RouteTab(
             onMapTypeSelected = { viewModel.setMapType(it) },
             currentMapEngine = uiState.mapEngine,
             onMapEngineSelected = { viewModel.setMapEngine(it) },
+            currentPickMode = uiState.mapPickMode,
+            onPickModeSelected = { viewModel.setMapPickMode(it) },
             onDismiss = { showMapTypeDialog = false }
         )
     }
