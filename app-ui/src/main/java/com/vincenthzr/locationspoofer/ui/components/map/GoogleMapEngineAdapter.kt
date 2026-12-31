@@ -174,7 +174,7 @@ class GMapControllerImpl(
             val target = map.cameraPosition.target
             return wgs84ToGcj02(target.latitude, target.longitude).second
         }
-    override val cameraZoom: Float? get() = map.cameraPosition.zoom
+    override val cameraZoom: Double? get() = map.cameraPosition.zoom.toDouble()
 
     private var cameraFinishListener: ((Double, Double) -> Unit)? = null
     private var cameraMoveListener: ((Double, Double) -> Unit)? = null
