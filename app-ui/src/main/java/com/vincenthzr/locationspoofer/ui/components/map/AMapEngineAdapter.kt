@@ -226,7 +226,8 @@ fun AMapViewContainer(
     isDark: Boolean,
     modifier: Modifier,
     onMapReady: (AppMapController) -> Unit,
-    onControllerCreated: (AppMapController) -> Unit
+    onControllerCreated: (AppMapController) -> Unit,
+    onMapLoaded: () -> Unit = {}
 ) {
     val amapView = remember {
         val view = TextureMapView(context)
@@ -263,6 +264,7 @@ fun AMapViewContainer(
                     onControllerCreated(controller)
                     controller.setDarkMode(isDark, context)
                     onMapReady(controller)
+                    onMapLoaded()
                 }
             }
         },
