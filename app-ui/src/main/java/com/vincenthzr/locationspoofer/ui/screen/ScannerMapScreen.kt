@@ -44,6 +44,7 @@ import com.vincenthzr.locationspoofer.viewmodel.fetchCurrentLocation
 import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
 import com.vincenthzr.locationspoofer.viewmodel.setMapEngine
 import com.vincenthzr.locationspoofer.viewmodel.setMapType
+import com.vincenthzr.locationspoofer.viewmodel.setMapPickMode
 import com.vincenthzr.locationspoofer.viewmodel.toggleContinuousScanning
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 
@@ -284,6 +285,8 @@ fun ScannerMapScreen(
             onMapTypeSelected = { viewModel.setMapType(it) },
             currentMapEngine = uiState.mapEngine,
             onMapEngineSelected = { viewModel.setMapEngine(it) },
+            currentPickMode = uiState.mapPickMode,
+            onPickModeSelected = { viewModel.setMapPickMode(it) },
             onDismiss = { showMapTypeDialog = false }
         )
     }
