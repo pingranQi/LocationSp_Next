@@ -28,6 +28,9 @@ class LocationRepository(
     private val trajectoryDao: TrajectoryDao,
     private val spoofingServiceController: SpoofingServiceController
 ) {
+    private var lastNotificationDispatchAt = 0L
+    private var lastNotificationPaused = false
+
     /** 用户在设置里选择的 root 方案；解析失败（脏数据/尚未设置）时退回 AUTO */
     private fun currentRootSolution(): RootSolution =
         try {
@@ -109,6 +112,7 @@ class LocationRepository(
         SpoofingState.routeDistanceOffset = 0.0
         SpoofingState.simMode = simMode
         SpoofingState.simBearing = simBearing
+        SpoofingState.simSpeedMs = speedMs
         SpoofingState.wifiJson = wifiJson
         SpoofingState.cellJson = cellJson
         SpoofingState.bluetoothJson = bluetoothJson
@@ -150,7 +154,7 @@ class LocationRepository(
             isAutoCadence
         )
 
-        spoofingServiceController.startForeground(context, lat, lng)
+        spoofingServiceController.startForeground(context, lat, lng, speedMs, isRouteMode, paused = false)
     }
 
     suspend fun stopSpoofing(context: Context) {
@@ -162,6 +166,8 @@ class LocationRepository(
         SpoofingState.bluetoothJson = "[]"
         SpoofingState.routeJson = "[]"
         SpoofingState.isRouteMode = false
+        SpoofingState.simSpeedMs = 0.0
+        SpoofingState.isPaused = false
         configManager.saveConfig(0.0, 0.0, false)
 
         // 1. 同步在当前进程清理所有可能残留的 TestProvider
@@ -203,6 +209,28 @@ class LocationRepository(
 
     fun setFloatingJoystickVisible(context: Context, visible: Boolean) =
         spoofingServiceController.setFloatingJoystickVisible(context, visible)
+
+    /** Update the ongoing foreground notification without restarting the location service. */
+    fun updateSpoofingNotification(
+        context: Context,
+        lat: Double,
+        lng: Double,
+        speedMs: Double,
+        isRouteMode: Boolean,
+        paused: Boolean
+    ) {
+        SpoofingState.simSpeedMs = speedMs.coerceAtLeast(0.0)
+        SpoofingState.isRouteMode = isRouteMode
+        SpoofingState.isPaused = paused
+        val now = System.currentTimeMillis()
+        val pauseChanged = paused != lastNotificationPaused
+        if (!pauseChanged && now - lastNotificationDispatchAt < 600L) return
+        lastNotificationDispatchAt = now
+        lastNotificationPaused = paused
+        if (spoofingServiceController.isRunning) {
+            spoofingServiceController.updateNotification(context, lat, lng, speedMs, isRouteMode, paused)
+        }
+    }
 
     /** 只改配置里的部分字段，见 [ConfigManager.patchConfig] */
     suspend fun patchConfig(mutate: (JSONObject) -> Unit): Boolean = configManager.patchConfig(mutate)
