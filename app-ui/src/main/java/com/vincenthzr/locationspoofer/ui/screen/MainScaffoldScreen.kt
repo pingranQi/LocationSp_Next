@@ -249,7 +249,7 @@ fun MainScaffoldScreen(
                             suppressCameraConfirmCount = if (initialCamera.hasPosition) 1 else 0
 
                             controller.setOnCameraChangeListener { lat, lng ->
-                                controller.cameraZoom?.let(viewModel::setLastMapZoom)
+                                controller.cameraZoom?.toFloat()?.let { viewModel.setLastMapZoom(it) }
                                 if (suppressCameraConfirmCount > 0) {
                                     suppressCameraConfirmCount--
                                     return@setOnCameraChangeListener
