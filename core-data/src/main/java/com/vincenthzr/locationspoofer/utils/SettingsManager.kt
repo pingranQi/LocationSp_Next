@@ -222,6 +222,10 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("keep_last_map_position", true)
         set(value) = prefs.edit().putBoolean("keep_last_map_position", value).apply()
 
+    var mapPickMode: String
+        get() = prefs.getString("map_pick_mode", "CENTER")?.let { if (it == "TAP") "TAP" else "CENTER" } ?: "CENTER"
+        set(value) = prefs.edit().putString("map_pick_mode", if (value == "TAP") "TAP" else "CENTER").apply()
+
     var lastMapLat: String
         get() = prefs.getString("last_map_lat", "") ?: ""
         set(value) = prefs.edit().putString("last_map_lat", value).apply()
