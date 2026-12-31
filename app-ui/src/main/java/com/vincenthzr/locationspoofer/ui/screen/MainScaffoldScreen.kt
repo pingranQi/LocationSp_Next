@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.vincenthzr.locationspoofer.ui.BuildConfig
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
+import com.vincenthzr.locationspoofer.data.model.MapPickMode
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapView
 import com.vincenthzr.locationspoofer.ui.liquid.AndroidFloatingBottomBar
@@ -97,6 +98,7 @@ fun MainScaffoldScreen(
     var mapController by remember { mutableStateOf<AppMapController?>(null) }
     var suppressCameraConfirmCount by remember { mutableIntStateOf(0) }
     val currentSelectedTab by rememberUpdatedState(selectedTab)
+    val currentPickMode by rememberUpdatedState(uiState.mapPickMode)
     val isDark = isSystemInDarkTheme()
     val updateViewModel: UpdateViewModel = koinViewModel()
 
@@ -239,7 +241,7 @@ fun MainScaffoldScreen(
                                     suppressCameraConfirmCount--
                                     return@setOnCameraChangeListener
                                 }
-                                if (currentSelectedTab == BottomTab.Location.ordinal) {
+                                if (currentSelectedTab == BottomTab.Location.ordinal && currentPickMode == MapPickMode.CENTER) {
                                     viewModel.handleSpoofingIntent(
                                         SpoofingIntent.ConfirmMapPoint(
                                             lat,
@@ -249,7 +251,7 @@ fun MainScaffoldScreen(
                                 }
                             }
                             controller.setOnCameraMoveListener { lat, lng ->
-                                if (currentSelectedTab == BottomTab.Location.ordinal) {
+                                if (currentSelectedTab == BottomTab.Location.ordinal && currentPickMode == MapPickMode.CENTER) {
                                     viewModel.handleSpoofingIntent(
                                         SpoofingIntent.MapPointMoved(
                                             lat,
@@ -258,12 +260,17 @@ fun MainScaffoldScreen(
                                     )
                                 }
                             }
+                            controller.setOnMapClickListener { lat, lng ->
+                                if (currentSelectedTab == BottomTab.Location.ordinal && currentPickMode == MapPickMode.TAP) {
+                                    viewModel.handleSpoofingIntent(SpoofingIntent.ConfirmMapPoint(lat, lng))
+                                }
+                            }
                         }
                     )
 
                     // 定位选点十字准心（仅在定位 Tab 显示）
                     AnimatedVisibility(
-                        visible = selectedTab == 0,
+                        visible = selectedTab == 0 && uiState.mapPickMode == MapPickMode.CENTER,
                         modifier = Modifier.align(Alignment.Center)
                     ) {
                         Icon(
@@ -275,6 +282,13 @@ fun MainScaffoldScreen(
                                 .padding(bottom = 16.dp)
                         )
                     }
+                }
+
+                LaunchedEffect(uiState.mapPickMode, uiState.mapConfirmedPoint, selectedTab, mapController) {
+                    val controller = mapController ?: return@LaunchedEffect
+                    val point = uiState.mapConfirmedPoint
+                    val show = uiState.mapPickMode == MapPickMode.TAP && selectedTab == BottomTab.Location.ordinal && point != null
+                    if (show) controller.setPickMarker(point!!.first, point!!.second) else controller.setPickMarker(null, null)
                 }
 
                 // 底部 Tab 内容切换（纯左右完整切换，无渐变）
