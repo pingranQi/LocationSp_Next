@@ -29,6 +29,7 @@ import com.vincenthzr.locationspoofer.ui.screen.LanguageSelectionScreen
 import com.vincenthzr.locationspoofer.ui.theme.AppColorSchemeDark
 import com.vincenthzr.locationspoofer.ui.theme.AppColorSchemeLight
 import com.vincenthzr.locationspoofer.utils.LocaleUtils
+import com.vincenthzr.locationspoofer.utils.AppThemeMode
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.getSavedLanguage
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -48,6 +49,17 @@ class MainActivity : ComponentActivity() {
         }
         super.attachBaseContext(context)
     }
+
+    override fun applyOverrideConfiguration(overrideConfiguration: android.content.res.Configuration) {
+        super.applyOverrideConfiguration(overrideConfiguration)
+        val night = AppThemeMode.uiModeNight(getSavedThemeMode())
+        if (night == 0) return
+        overrideConfiguration.uiMode =
+            (overrideConfiguration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+    }
+
+    private fun getSavedThemeMode(): String = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+        .getString("theme_mode", AppThemeMode.SYSTEM) ?: AppThemeMode.SYSTEM
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -72,7 +84,7 @@ class MainActivity : ComponentActivity() {
                 LocalActivityResultRegistryOwner provides this@MainActivity
             ) {
                 val uiState by viewModel.uiState.collectAsState()
-                val isDark = isSystemInDarkTheme()
+                val isDark = AppThemeMode.resolveIsDark(uiState.themeMode, isSystemInDarkTheme())
                 val colorScheme = if (isDark) AppColorSchemeDark else AppColorSchemeLight
                 val baseDensity = LocalDensity.current
                 val appDensity = remember(baseDensity.density, baseDensity.fontScale) {
