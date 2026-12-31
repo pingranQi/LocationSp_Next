@@ -22,6 +22,7 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.FillLayer
@@ -498,6 +499,12 @@ private fun ensureMapLibreInitialized(context: Context) {
     runCatching { org.maplibre.android.MapLibre.getInstance(context.applicationContext) }
 }
 
+// 使用 Android 系统字体绘制汉字，避免首屏逐个下载 CJK glyph range。
+private const val LOCAL_IDEOGRAPH_FONT_FAMILY = "sans-serif"
+
+private fun mapLibreOptions(): MapLibreMapOptions =
+    MapLibreMapOptions().localIdeographFontFamily(LOCAL_IDEOGRAPH_FONT_FAMILY)
+
 @Composable
 fun OsmMapViewContainer(
     context: Context,
@@ -509,7 +516,7 @@ fun OsmMapViewContainer(
 ) {
     val mapView = remember {
         ensureMapLibreInitialized(context)
-        MapView(context).apply { onCreate(null) }
+        MapView(context, mapLibreOptions()).apply { onCreate(null) }
     }
 
     DisposableEffect(lifecycleOwner.lifecycle) {
