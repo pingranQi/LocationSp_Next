@@ -109,6 +109,7 @@ class MainViewModel(
             savedLocations = settingsRepository.getSavedLocations(),
             savedRoutes = emptyList(), // 将由 Room Flow 填充
             currentLanguage = settingsRepository.getLanguage(),
+            themeMode = settingsRepository.getThemeMode(),
             isLanguageSet = settingsRepository.isLanguageSet(),
             appCoordinateSystems = settingsRepository.getAppCoordinateSystems(),
             systemHookPackages = settingsRepository.getSystemHookPackages(),
