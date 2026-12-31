@@ -104,6 +104,7 @@ fun ScannerMapScreen(
             mapEngine = uiState.mapEngine,
             isDomestic = viewModel.isDomesticEnvironment(),
             modifier = Modifier.fillMaxSize(),
+            isDarkOverride = isDark,
             onMapReady = { controller ->
                 mapController = controller
                 controller.disableUiControls()
