@@ -522,7 +522,8 @@ fun OsmMapViewContainer(
     isDark: Boolean,
     modifier: Modifier = Modifier,
     onMapReady: (AppMapController) -> Unit,
-    onControllerCreated: (AppMapController) -> Unit
+    onControllerCreated: (AppMapController) -> Unit,
+    onMapLoaded: () -> Unit = {}
 ) {
     val mapView = remember {
         ensureMapLibreInitialized(context)
@@ -567,6 +568,28 @@ fun OsmMapViewContainer(
                     val controller = MapLibreControllerImpl(map, context, initialDark = isDark)
                     controller.setMapType(AppMapType.NORMAL)
                     controller.setDarkMode(isDark, context)
+
+                    var notified = false
+                    var styleLoaded = false
+                    val notifyLoaded = {
+                        if (!notified) {
+                            notified = true
+                            onMapLoaded()
+                        }
+                    }
+                    val styleListener = MapView.OnDidFinishLoadingStyleListener { styleLoaded = true }
+                    addOnDidFinishLoadingStyleListener(styleListener)
+                    var frameListener: MapView.OnDidFinishRenderingFrameListener? = null
+                    frameListener = MapView.OnDidFinishRenderingFrameListener { _, _, _ ->
+                        if (styleLoaded) {
+                            frameListener?.let { removeOnDidFinishRenderingFrameListener(it) }
+                            notifyLoaded()
+                        }
+                    }
+                    frameListener?.let { addOnDidFinishRenderingFrameListener(it) }
+                    val failListener = MapView.OnDidFailLoadingMapListener { notifyLoaded() }
+                    addOnDidFailLoadingMapListener(failListener)
+                    postDelayed({ notifyLoaded() }, 2500L)
 
                     onControllerCreated(controller)
                     onMapReady(controller)
