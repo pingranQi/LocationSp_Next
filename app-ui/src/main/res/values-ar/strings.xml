@@ -592,4 +592,13 @@
     <string name="section_api_desc">بيانات اعتماد المطوّر، شاركها بحذر</string>
     <string name="category_gait_template">قالب المشية</string>
     <string name="category_gait_template_warning">بيانات حيوية للمشي — لا تُضمّنها عند المشاركة</string>
+    <string name="app_icon_title">أيقونة الشاشة الرئيسية</string>
+    <string name="app_icon_desc">اختر تباين الأيقونة المناسب للخلفية</string>
+    <string name="app_icon_light">خلفية بيضاء</string>
+    <string name="app_icon_light_desc">رمز داكن للخلفيات الفاتحة</string>
+    <string name="app_icon_dark">خلفية سوداء</string>
+    <string name="app_icon_dark_desc">رمز فاتح للخلفيات الداكنة</string>
+    <string name="app_icon_applied">تم تحديث الأيقونة</string>
+    <string name="app_icon_failed">لم يقبل المشغّل تغيير الأيقونة</string>
+    <string name="app_icon_note">يؤثر التغيير في الشاشة الرئيسية والتطبيقات الأخيرة فقط؛ تبقى أيقونة الإشعار ومعلومات التطبيق كما هي.</string>
 </resources>
