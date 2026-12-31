@@ -178,6 +178,20 @@ class RoutePathTest {
     }
 
     @Test
+    fun multiSegmentTurnUsesTheFinalSegmentHeading() {
+        val north = GeoMath.destination(b, 0.0, 1000.0)
+        val path = RoutePath(listOf(a, b, north))
+        val speed = 2.78
+        val before = path.positionAt(path.totalDistance - 1.0, false, speed)
+        val atTurn = path.positionAt(path.totalDistance, false, speed)
+        val after = path.positionAt(path.totalDistance + 1.0, false, speed)
+        assertTrue(before.bearing in 0f..360f)
+        assertTrue(atTurn.bearing in 0f..360f)
+        assertTrue(after.bearing in 0f..360f)
+        assertTrue(kotlin.math.abs(atTurn.bearing - 90f) < 30f)
+    }
+
+    @Test
     fun closedLoopSeamIsTraversedContinuously() {
         val nearStart = GeoMath.destination(a, 180.0, 3.0)
         val path = RoutePath(listOf(a, b, nearStart))
