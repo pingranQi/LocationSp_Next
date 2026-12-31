@@ -82,6 +82,15 @@ class RoutePath(points: List<LatLng>, waitSeconds: List<Double> = emptyList()) {
         for (i in 1 until this.points.size) cum[i] = cum[i - 1] + GeoMath.distance(this.points[i - 1], this.points[i])
     }
 
+    private val firstNonZeroSegment: Int =
+        (0 until (this.points.size - 1).coerceAtLeast(0)).firstOrNull { cumulative[it + 1] > cumulative[it] } ?: 0
+    private val lastNonZeroSegment: Int =
+        (this.points.size - 2 downTo 0).firstOrNull { cumulative[it + 1] > cumulative[it] } ?: 0
+    private val firstSegmentBearing: Float =
+        if (this.points.size >= 2) GeoMath.bearing(this.points[firstNonZeroSegment], this.points[firstNonZeroSegment + 1]) else 0f
+    private val lastSegmentBearing: Float =
+        if (this.points.size >= 2) GeoMath.bearing(this.points[lastNonZeroSegment], this.points[lastNonZeroSegment + 1]) else 0f
+
     private val loopGapDistance: Double =
         if (this.points.size >= 2) GeoMath.distance(this.points.first(), this.points.last()) else 0.0
 
@@ -261,7 +270,9 @@ class RoutePath(points: List<LatLng>, waitSeconds: List<Double> = emptyList()) {
         if (turnIndex < 1.0) return rawBearing
         val signed = traveled - turnIndex * totalDistance
         if (kotlin.math.abs(signed) >= half) return rawBearing
-        val base = GeoMath.bearing(points.first(), points[1]).toDouble()
+        // The turn at the route end uses the final segment heading; the turn at
+        // the route start uses the first non-zero segment heading.
+        val base = (if (turnIndex.toLong() % 2L == 1L) lastSegmentBearing else firstSegmentBearing).toDouble()
         val t = ((signed + half) / window).coerceIn(0.0, 1.0)
         val eased = (1.0 - kotlin.math.cos(t * Math.PI)) / 2.0
         val blended = base + 180.0 * (turnIndex - 1.0) + 180.0 * eased
