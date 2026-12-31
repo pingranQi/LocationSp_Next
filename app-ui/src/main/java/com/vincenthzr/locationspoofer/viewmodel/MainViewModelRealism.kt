@@ -10,6 +10,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.lifecycle.viewModelScope
 import com.vincenthzr.locationspoofer.data.model.GaitRecordingState
+import com.vincenthzr.locationspoofer.data.model.MapPickMode
 import com.vincenthzr.locationspoofer.utils.AccelSample
 import com.vincenthzr.locationspoofer.utils.GaitTemplate
 import com.vincenthzr.locationspoofer.utils.MotionRealism
@@ -89,6 +90,12 @@ internal fun MainViewModel.deleteGaitTemplate() {
 internal fun MainViewModel.setKeepLastMapPosition(enabled: Boolean) {
     settingsRepository.keepLastMapPosition = enabled
     _uiState.update { it.copy(keepLastMapPosition = enabled) }
+}
+
+internal fun MainViewModel.setMapPickMode(mode: MapPickMode) {
+    if (_uiState.value.mapPickMode == mode) return
+    settingsRepository.mapPickMode = mode
+    _uiState.update { it.copy(mapPickMode = mode) }
 }
 
 private const val GAIT_COUNTDOWN_SEC = 5

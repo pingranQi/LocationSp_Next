@@ -95,6 +95,9 @@ android {
 
     val keystorePath = signingValue("KEYSTORE_FILE_PATH", "storeFile")
     val hasReleaseKeystore = keystorePath != null && file(keystorePath).exists()
+    require(hasReleaseKeystore) {
+        "Production signing keystore is required for every build. Configure KEYSTORE_FILE_PATH / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD or keystore.properties."
+    }
 
     signingConfigs {
         create("release") {
@@ -112,8 +115,8 @@ android {
 
     buildTypes {
         debug {
-            // 没配置发布密钥时回退到 debug 签名，保证新克隆仓库的人也能直接编译调试
-            signingConfig = signingConfigs.getByName(if (hasReleaseKeystore) "release" else "debug")
+            // Debug 与 Release 使用同一正式证书，确保可覆盖安装并保留应用数据。
+            signingConfig = signingConfigs.getByName("release")
             buildConfigField("String", "GOOGLE_MAPS_API_KEY", kotlinStringLiteral(googleMapsApiKey))
         }
         release {

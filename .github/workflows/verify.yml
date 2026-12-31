@@ -36,17 +36,63 @@ jobs:
           set -eu
           test -x ./gradlew || chmod +x ./gradlew
           ./gradlew --version
+      # Debug APKs must use the same production certificate as Release APKs.
+      - name: Verify production signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -eu
+          if [ -z "$KEYSTORE_BASE64" ] ||
+             [ -z "$KEYSTORE_PASSWORD" ] ||
+             [ -z "$KEY_ALIAS" ] ||
+             [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing one or more required production signing secrets"
+            exit 1
+          fi
+
+      - name: Decode production keystore
+        env:
+          ENCODED_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          set -eu
+          printf '%s' "$ENCODED_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/keystore.jks"
+          test -s "$RUNNER_TEMP/keystore.jks"
+
       - name: Run scoped unit tests and build
+        env:
+          KEYSTORE_FILE_PATH: ${{ runner.temp }}/keystore.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           # Keep scheme KSP/Room schema generation in separate Gradle invocations.
           ./gradlew --no-daemon --stacktrace \
             testScopedDebugUnitTest \
             :app:assembleScopedDebug
       - name: Run global unit tests and build
+        env:
+          KEYSTORE_FILE_PATH: ${{ runner.temp }}/keystore.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           ./gradlew --no-daemon --stacktrace \
             testGlobalDebugUnitTest \
             :app:assembleGlobalDebug
+
+      - name: Upload Debug APKs
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: location-spoofer-debug-apks
+          path: |
+            app/build/outputs/apk/scoped/debug/*.apk
+            app/build/outputs/apk/global/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload Room schema snapshots
         if: always()

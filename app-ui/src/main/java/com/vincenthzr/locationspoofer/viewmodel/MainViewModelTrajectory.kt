@@ -211,6 +211,10 @@ internal fun MainViewModel.pollRecordingStats() {
                 }
                 val dur = if (pts.isEmpty()) 0.0 else pts.last().tOffsetSec
                 val awaiting = TrajectoryRecordService.awaitingOrigin
+                val loopReady = pts.size >= 3 && GeoMath.distance(
+                    CoordinateUtils.LatLng(pts.first().lat, pts.first().lng),
+                    CoordinateUtils.LatLng(pts.last().lat, pts.last().lng)
+                ) <= TrajectoryGeometry.DEFAULT_CLOSE_THRESHOLD_M
                 _uiState.update {
                     it.copy(
                         trajectoryStats = TrajectoryStats(
@@ -218,7 +222,8 @@ internal fun MainViewModel.pollRecordingStats() {
                             distanceM = dist,
                             durationSec = dur
                         ),
-                        awaitingTrajectoryOrigin = awaiting
+                        awaitingTrajectoryOrigin = awaiting,
+                        trajectoryLoopReady = loopReady
                     )
                 }
             }

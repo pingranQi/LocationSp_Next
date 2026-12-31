@@ -33,9 +33,20 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("is_dark_mode", true)
         set(value) = prefs.edit().putBoolean("is_dark_mode", value).apply()
 
+    var themeMode: String
+        get() = prefs.getString("theme_mode", AppThemeMode.SYSTEM)?.let { raw ->
+            AppThemeMode.all().firstOrNull { it == raw } ?: AppThemeMode.SYSTEM
+        } ?: AppThemeMode.SYSTEM
+        set(value) = prefs.edit().putString("theme_mode", value).apply()
+
     var language: String
         get() = prefs.getString("language", "") ?: ""
         set(value) = prefs.edit().putString("language", value).apply()
+
+    /** Desktop launcher icon style; unknown or missing values fall back to light. */
+    var appIconStyle: String
+        get() = AppIconStyle.normalize(prefs.getString("app_icon_style", null))
+        set(value) = prefs.edit().putString("app_icon_style", AppIconStyle.normalize(value)).apply()
 
     var isLanguageSet: Boolean
         get() = prefs.getBoolean("is_language_set", false)
@@ -222,6 +233,10 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("keep_last_map_position", true)
         set(value) = prefs.edit().putBoolean("keep_last_map_position", value).apply()
 
+    var mapPickMode: String
+        get() = prefs.getString("map_pick_mode", "CENTER")?.let { if (it == "TAP") "TAP" else "CENTER" } ?: "CENTER"
+        set(value) = prefs.edit().putString("map_pick_mode", if (value == "TAP") "TAP" else "CENTER").apply()
+
     var lastMapLat: String
         get() = prefs.getString("last_map_lat", "") ?: ""
         set(value) = prefs.edit().putString("last_map_lat", value).apply()
@@ -229,6 +244,11 @@ class SettingsManager(context: Context) {
     var lastMapLng: String
         get() = prefs.getString("last_map_lng", "") ?: ""
         set(value) = prefs.edit().putString("last_map_lng", value).apply()
+
+    /** Last map zoom level; 0 means no saved value. */
+    var lastMapZoom: Float
+        get() = prefs.getFloat("last_map_zoom", 0f)
+        set(value) = prefs.edit().putFloat("last_map_zoom", value).apply()
 
     var satelliteCount: String
         get() = prefs.getString("satellite_count", "10") ?: "10"

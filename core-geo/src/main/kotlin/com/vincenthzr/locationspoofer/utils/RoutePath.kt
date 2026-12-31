@@ -82,8 +82,21 @@ class RoutePath(points: List<LatLng>, waitSeconds: List<Double> = emptyList()) {
         for (i in 1 until this.points.size) cum[i] = cum[i - 1] + GeoMath.distance(this.points[i - 1], this.points[i])
     }
 
+    private val firstNonZeroSegment: Int =
+        (0 until (this.points.size - 1).coerceAtLeast(0)).firstOrNull { cumulative[it + 1] > cumulative[it] } ?: 0
+    private val lastNonZeroSegment: Int =
+        (this.points.size - 2 downTo 0).firstOrNull { cumulative[it + 1] > cumulative[it] } ?: 0
+    private val firstSegmentBearing: Float =
+        if (this.points.size >= 2) GeoMath.bearing(this.points[firstNonZeroSegment], this.points[firstNonZeroSegment + 1]) else 0f
+    private val lastSegmentBearing: Float =
+        if (this.points.size >= 2) GeoMath.bearing(this.points[lastNonZeroSegment], this.points[lastNonZeroSegment + 1]) else 0f
+
+    private val loopGapDistance: Double =
+        if (this.points.size >= 2) GeoMath.distance(this.points.first(), this.points.last()) else 0.0
+
     val totalDistance: Double = if (points.isEmpty()) 0.0 else cumulative.last()
-    val isClosedLoop: Boolean = this.points.size >= 2 && GeoMath.distance(this.points.first(), this.points.last()) <= 5.0
+    val isClosedLoop: Boolean = this.points.size >= 2 && loopGapDistance <= CLOSED_LOOP_GAP_M
+    val loopLength: Double = if (isClosedLoop) totalDistance + loopGapDistance else totalDistance
     val isValid: Boolean get() = points.size >= 2 && totalDistance > 0.0
 
     private val forwardDwellEvents: List<Pair<Double, Double>> =
@@ -114,7 +127,11 @@ class RoutePath(points: List<LatLng>, waitSeconds: List<Double> = emptyList()) {
         require(elapsedSeconds.isFinite() && elapsedSeconds >= 0.0)
         if (!isValid || elapsedSeconds <= 0.0) return TimedProgress(offsetMeters, false)
 
-        val cycleDistance = if (stopAtDestination || isClosedLoop) totalDistance else totalDistance * 2.0
+        val cycleDistance = when {
+            stopAtDestination -> totalDistance
+            isClosedLoop -> loopLength
+            else -> totalDistance * 2.0
+        }
         if (cycleDistance <= 0.0) return TimedProgress(offsetMeters, false)
         val rawMaximum = profile.distanceAfter(offsetMeters, elapsedSeconds)
         val maximum = if (stopAtDestination) rawMaximum.coerceAtMost(totalDistance) else rawMaximum
@@ -186,7 +203,11 @@ class RoutePath(points: List<LatLng>, waitSeconds: List<Double> = emptyList()) {
         return segment.coerceAtMost(points.size - 2)
     }
 
-    fun positionAt(distanceTraveled: Double, stopAtDestination: Boolean): Position {
+    fun positionAt(
+        distanceTraveled: Double,
+        stopAtDestination: Boolean,
+        currentSpeedMps: Double? = null
+    ): Position {
         require(distanceTraveled.isFinite()) { "distance traveled must be finite" }
         require(isValid) { "route needs at least two distinct points" }
         val traveled = distanceTraveled.coerceAtLeast(0.0)
@@ -200,12 +221,22 @@ class RoutePath(points: List<LatLng>, waitSeconds: List<Double> = emptyList()) {
         val along: Double
         if (isClosedLoop) {
             forward = true
-            along = traveled % totalDistance
+            along = traveled % loopLength
         } else {
             val cycle = totalDistance * 2
             val inCycle = traveled % cycle
             forward = inCycle <= totalDistance
             along = if (forward) inCycle else cycle - inCycle
+        }
+
+        if (isClosedLoop && along > totalDistance) {
+            val last = points.last()
+            val first = points.first()
+            val gapLength = loopGapDistance.coerceAtLeast(0.0001)
+            val ratio = ((along - totalDistance) / gapLength).coerceIn(0.0, 1.0)
+            val seamBearing = GeoMath.bearing(last, first)
+            val seamPosition = GeoMath.destination(last, seamBearing.toDouble(), gapLength * ratio)
+            return Position(seamPosition.lat, seamPosition.lng, seamBearing, arrived = false)
         }
 
         val seg = segmentIndex(along)
@@ -214,7 +245,8 @@ class RoutePath(points: List<LatLng>, waitSeconds: List<Double> = emptyList()) {
         val segLen = (cumulative[seg + 1] - cumulative[seg]).coerceAtLeast(0.0001)
         val ratio = ((along - cumulative[seg]) / segLen).coerceIn(0.0, 1.0)
         val segmentBearing = GeoMath.bearing(from, to)
-        val movementBearing = if (forward) segmentBearing else GeoMath.bearing(to, from)
+        val rawBearing = if (forward) segmentBearing else GeoMath.bearing(to, from)
+        val movementBearing = smoothBearing(rawBearing, traveled, currentSpeedMps)
         // Interpolate along the same great-circle arc used by distance/bearing math.
         // Linear latitude/longitude interpolation visibly drifts at high latitudes.
         val position = GeoMath.destination(from, segmentBearing.toDouble(), segLen * ratio)
@@ -224,5 +256,35 @@ class RoutePath(points: List<LatLng>, waitSeconds: List<Double> = emptyList()) {
             movementBearing,
             arrived = false
         )
+    }
+
+    private fun smoothBearing(rawBearing: Float, traveled: Double, currentSpeedMps: Double?): Float {
+        if (isClosedLoop) return rawBearing
+        val speed = (currentSpeedMps ?: REFERENCE_SPEED_MPS)
+            .takeIf { it.isFinite() }?.coerceIn(MIN_TURN_SPEED_MPS, MAX_TURN_SPEED_MPS)
+            ?: REFERENCE_SPEED_MPS
+        val window = maxOf(MIN_TURN_SMOOTH_M, speed * TURN_SMOOTH_SEC)
+        val half = window / 2.0
+        val turnIndex = kotlin.math.round(traveled / totalDistance)
+        // There is no turn at route start; do not blend around a fictitious turn at distance zero.
+        if (turnIndex < 1.0) return rawBearing
+        val signed = traveled - turnIndex * totalDistance
+        if (kotlin.math.abs(signed) >= half) return rawBearing
+        // The turn at the route end uses the final segment heading; the turn at
+        // the route start uses the first non-zero segment heading.
+        val base = (if (turnIndex.toLong() % 2L == 1L) lastSegmentBearing else firstSegmentBearing).toDouble()
+        val t = ((signed + half) / window).coerceIn(0.0, 1.0)
+        val eased = (1.0 - kotlin.math.cos(t * Math.PI)) / 2.0
+        val blended = base + 180.0 * (turnIndex - 1.0) + 180.0 * eased
+        return (((blended % 360.0) + 360.0) % 360.0).toFloat()
+    }
+
+    companion object {
+        const val CLOSED_LOOP_GAP_M = 5.0
+        const val MIN_TURN_SMOOTH_M = 3.0
+        const val REFERENCE_SPEED_MPS = 2.78
+        const val TURN_SMOOTH_SEC = 3.0
+        const val MIN_TURN_SPEED_MPS = 0.5
+        const val MAX_TURN_SPEED_MPS = 8.0
     }
 }

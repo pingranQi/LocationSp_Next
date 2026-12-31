@@ -2,6 +2,8 @@
 <resources>
     <string name="spoofing_service_title">Location Spoofer</string>
     <string name="spoofing_service_content">Spoofing location: %1$s, %2$s</string>
+    <string name="spoofing_service_content_route">Route simulation: %1$s, %2$s · %3$s km/h</string>
+    <string name="spoofing_service_content_paused">Paused: %1$s, %2$s</string>
     <string name="spoofing_service_channel_name">Location Spoofer Service</string>
     <string name="spoofing_bg_notification_title">Location Spoofing Background Notification</string>
     <string name="floating_joystick_title">Joystick</string>

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,7 +35,7 @@ fun RouteBottomPanel(
     uiState: AppState,
     onConfirmPoint: () -> Unit,
     onFinishSelecting: () -> Unit,
-    onRestartSelecting: () -> Unit,
+    onBackToSelecting: () -> Unit,
     onSaveRoute: () -> Unit,
     onStartPlanning: () -> Unit,
     onStopRoute: () -> Unit,
@@ -136,7 +137,7 @@ fun RouteBottomPanel(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 OutlinedButton(
-                                    onClick = onRestartSelecting,
+                                    onClick = onBackToSelecting,
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(50.dp),
@@ -144,13 +145,13 @@ fun RouteBottomPanel(
                                     shape = RoundedCornerShape(16.dp)
                                 ) {
                                     Icon(
-                                        Icons.Rounded.Refresh,
+                                        Icons.AutoMirrored.Rounded.Undo,
                                         null,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(Modifier.width(3.dp))
                                     Text(
-                                        stringResource(R.string.reselect),
+                                        stringResource(R.string.route_back_to_selecting),
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.5.sp,
                                         maxLines = 1

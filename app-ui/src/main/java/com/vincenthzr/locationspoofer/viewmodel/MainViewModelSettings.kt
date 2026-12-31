@@ -8,6 +8,8 @@ import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.RoutePoint
 import com.vincenthzr.locationspoofer.utils.RoutePointJsonCodec
 import com.vincenthzr.locationspoofer.utils.AltitudeModel
+import com.vincenthzr.locationspoofer.utils.AppThemeMode
+import com.vincenthzr.locationspoofer.utils.AppIconStyle
 import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
 import com.vincenthzr.locationspoofer.data.model.AppMapType
 import com.vincenthzr.locationspoofer.data.model.MapEngine
@@ -30,6 +32,8 @@ import kotlinx.coroutines.withContext
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel.ClusterData
 
 // MainViewModel 的设置、语言、Root 方案、搜索、API Key 与坐标系相关扩展函数
+
+private const val FRAMEWORK_CHECK_GRACE_MS = 3_000L
 
 // 初始化
 @OptIn(kotlinx.coroutines.FlowPreview::class)
@@ -106,10 +110,17 @@ internal fun MainViewModel.initialize() {
             _uiState.update {
                 it.copy(
                     isLSPosedActive = active,
+                    isFrameworkCheckPending = if (active) false else it.isFrameworkCheckPending,
                     hookedApps = if (active) lsposedManager.getHookedApps(context) else emptyList()
                 )
             }
         }
+    }
+
+    // Give the asynchronous framework callback a short grace window on cold start.
+    viewModelScope.launch {
+        delay(FRAMEWORK_CHECK_GRACE_MS)
+        _uiState.update { if (it.isFrameworkCheckPending) it.copy(isFrameworkCheckPending = false) else it }
     }
 
     viewModelScope.launch {
@@ -375,6 +386,18 @@ internal fun MainViewModel.selectLanguage(languageCode: String) {
     _uiState.update { it.copy(isLanguageSet = true, currentLanguage = languageCode) }
 }
 
+internal fun MainViewModel.selectThemeMode(mode: String) {
+    val normalized = if (AppThemeMode.all().contains(mode)) mode else AppThemeMode.SYSTEM
+    settingsRepository.setThemeMode(normalized)
+    _uiState.update { it.copy(themeMode = normalized) }
+}
+
+internal fun MainViewModel.selectAppIconStyle(style: String) {
+    val normalized = AppIconStyle.normalize(style)
+    settingsRepository.setAppIconStyle(normalized)
+    _uiState.update { it.copy(appIconStyle = normalized) }
+}
+
 fun MainViewModel.getSavedLanguage(): String = settingsRepository.getLanguage()
 
 internal fun MainViewModel.setAltitude(altitude: String) {
@@ -626,6 +649,10 @@ internal fun MainViewModel.removeAppCoordinateSystem(pkg: String) {
 }
 
 internal fun MainViewModel.getIgnoredVersion(): String = settingsRepository.getIgnoredVersion()
+
+internal fun MainViewModel.getLastMapZoom(): Float? = settingsRepository.getLastMapZoom()
+
+internal fun MainViewModel.setLastMapZoom(zoom: Float) = settingsRepository.setLastMapZoom(zoom)
 
 internal fun MainViewModel.setIgnoredVersion(version: String) {
     settingsRepository.setIgnoredVersion(version)

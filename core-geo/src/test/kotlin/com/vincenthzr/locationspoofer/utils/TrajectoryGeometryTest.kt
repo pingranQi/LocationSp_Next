@@ -19,6 +19,32 @@ class TrajectoryGeometryTest {
     }
 
     @Test
+    fun `meters per pixel halves with each zoom level`() {
+        val a = TrajectoryGeometry.metersPerPixel(16.0, 30.0)
+        val b = TrajectoryGeometry.metersPerPixel(17.0, 30.0)
+        assertEquals(a / 2.0, b, 1e-6)
+    }
+
+    @Test
+    fun `arrow length preserves screen size across zoom levels`() {
+        val pixels = 34.0
+        val near = TrajectoryGeometry.arrowLengthForPixels(18.0, 30.0, pixels)
+        val far = TrajectoryGeometry.arrowLengthForPixels(15.0, 30.0, pixels)
+        assertTrue(near < far)
+        assertEquals(pixels, near / TrajectoryGeometry.metersPerPixel(18.0, 30.0), 1e-6)
+        assertEquals(pixels, far / TrajectoryGeometry.metersPerPixel(15.0, 30.0), 1e-6)
+    }
+
+    @Test
+    fun `arrow length falls back for unknown zoom`() {
+        assertEquals(
+            TrajectoryGeometry.DEFAULT_ARROW_LENGTH_M,
+            TrajectoryGeometry.arrowLengthForPixels(null, 30.0, 34.0),
+            1e-9
+        )
+    }
+
+    @Test
     fun `closeLoop adds the start point when end is near start`() {
         // 走 100m 后回到起点附近（5m）
         val pts = listOf(p(0.0, 0.0), p(50.0, 10.0), p(100.0, 20.0), p(105.0, 30.0))

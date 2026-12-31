@@ -145,9 +145,12 @@ class AMapControllerImpl(
 
     override val cameraTargetLat: Double? get() = map.cameraPosition?.target?.latitude
     override val cameraTargetLng: Double? get() = map.cameraPosition?.target?.longitude
+    override val cameraZoom: Double? get() = map.cameraPosition?.zoom?.toDouble()
 
     private var cameraFinishListener: ((Double, Double) -> Unit)? = null
     private var cameraMoveListener: ((Double, Double) -> Unit)? = null
+    private var mapClickListener: ((Double, Double) -> Unit)? = null
+    private var pickMarker: Any? = null
 
     init {
         map.setOnCameraChangeListener(object : AMap.OnCameraChangeListener {
@@ -159,6 +162,7 @@ class AMapControllerImpl(
                 p0?.target?.let { cameraFinishListener?.invoke(it.latitude, it.longitude) }
             }
         })
+        map.setOnMapClickListener { point -> mapClickListener?.invoke(point.latitude, point.longitude) }
     }
 
     override fun setOnCameraChangeListener(onFinish: (lat: Double, lng: Double) -> Unit) {
@@ -167,6 +171,22 @@ class AMapControllerImpl(
 
     override fun setOnCameraMoveListener(onMove: (lat: Double, lng: Double) -> Unit) {
         cameraMoveListener = onMove
+    }
+    override fun setOnMapClickListener(onClick: (lat: Double, lng: Double) -> Unit) {
+        mapClickListener = onClick
+    }
+
+    override fun setPickMarker(lat: Double?, lng: Double?) {
+        runCatching { (pickMarker as? com.amap.api.maps.model.Marker)?.remove() }
+        pickMarker = null
+        if (lat == null || lng == null) return
+        runCatching {
+            val bitmap = GaodeMarkerHelper.getMarkerBitmap(context, "", MarkerType.DEFAULT)
+            pickMarker = map.addMarker(
+                AMapMarkerOptions().position(AMapLatLng(lat, lng))
+                    .icon(BitmapDescriptorFactory.fromBitmap(bitmap)).anchor(0.5f, 0.9f)
+            )
+        }
     }
 
     override fun disableUiControls() {
@@ -225,7 +245,8 @@ fun AMapViewContainer(
     isDark: Boolean,
     modifier: Modifier,
     onMapReady: (AppMapController) -> Unit,
-    onControllerCreated: (AppMapController) -> Unit
+    onControllerCreated: (AppMapController) -> Unit,
+    onMapLoaded: () -> Unit = {}
 ) {
     val amapView = remember {
         val view = TextureMapView(context)
@@ -262,6 +283,7 @@ fun AMapViewContainer(
                     onControllerCreated(controller)
                     controller.setDarkMode(isDark, context)
                     onMapReady(controller)
+                    onMapLoaded()
                 }
             }
         },

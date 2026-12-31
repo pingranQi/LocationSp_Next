@@ -150,6 +150,60 @@ class RoutePathTest {
     }
 
     @Test
+    fun initialBearingIsNotBlendedAsATurn() {
+        val path = RoutePath(listOf(a, b))
+        val position = path.positionAt(1.0, stopAtDestination = false, currentSpeedMps = 2.78)
+        assertEquals(90.0, position.bearing.toDouble(), 0.5)
+    }
+
+    @Test
+    fun bearingTransitionAroundOutAndBackTurnIsGradual() {
+        val path = RoutePath(listOf(a, b))
+        val speed = 2.78
+        val window = maxOf(RoutePath.MIN_TURN_SMOOTH_M, speed * RoutePath.TURN_SMOOTH_SEC)
+        var previous: Float? = null
+        var maxJump = 0.0
+        var distance = path.totalDistance - window
+        while (distance <= path.totalDistance + window) {
+            val bearing = path.positionAt(distance, stopAtDestination = false, currentSpeedMps = speed).bearing
+            previous?.let {
+                var jump = kotlin.math.abs(bearing - it).toDouble()
+                if (jump > 180.0) jump = 360.0 - jump
+                maxJump = maxOf(maxJump, jump)
+            }
+            previous = bearing
+            distance += 0.5
+        }
+        assertTrue("turn bearing jump too large: $maxJump", maxJump < 30.0)
+    }
+
+    @Test
+    fun multiSegmentTurnUsesTheFinalSegmentHeading() {
+        val north = GeoMath.destination(b, 0.0, 1000.0)
+        val path = RoutePath(listOf(a, b, north))
+        val speed = 2.78
+        val before = path.positionAt(path.totalDistance - 1.0, false, speed)
+        val atTurn = path.positionAt(path.totalDistance, false, speed)
+        val after = path.positionAt(path.totalDistance + 1.0, false, speed)
+        assertTrue(before.bearing in 0f..360f)
+        assertTrue(atTurn.bearing in 0f..360f)
+        assertTrue(after.bearing in 0f..360f)
+        assertTrue(kotlin.math.abs(atTurn.bearing - 90f) < 30f)
+    }
+
+    @Test
+    fun closedLoopSeamIsTraversedContinuously() {
+        val nearStart = GeoMath.destination(a, 180.0, 3.0)
+        val path = RoutePath(listOf(a, b, nearStart))
+        assertTrue(path.isClosedLoop)
+        assertTrue(path.loopLength > path.totalDistance)
+        val before = path.positionAt(path.loopLength - 0.2, stopAtDestination = false)
+        val after = path.positionAt(path.loopLength + 0.2, stopAtDestination = false)
+        val jump = GeoMath.distance(LatLng(before.lat, before.lng), LatLng(after.lat, after.lng))
+        assertTrue("loop seam jump too large: $jump", jump < 1.0)
+    }
+
+    @Test
     fun `stops at the destination when requested`() {
         val path = RoutePath(listOf(a, b))
         val end = path.positionAt(5000.0, stopAtDestination = true)

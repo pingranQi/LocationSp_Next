@@ -27,21 +27,30 @@ import androidx.compose.ui.unit.dp
 import com.vincenthzr.locationspoofer.ui.BuildConfig
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
+import com.vincenthzr.locationspoofer.data.model.MapPickMode
 import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapView
 import com.vincenthzr.locationspoofer.ui.liquid.AndroidFloatingBottomBar
 import com.vincenthzr.locationspoofer.ui.liquid.FloatingBottomBarItem
 import com.vincenthzr.locationspoofer.ui.screen.spoofing.SpoofingIntent
 import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
+import com.vincenthzr.locationspoofer.utils.InitialViewport
+import com.vincenthzr.locationspoofer.utils.AppThemeMode
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.UpdateViewModel
 import com.vincenthzr.locationspoofer.viewmodel.getIgnoredVersion
+import com.vincenthzr.locationspoofer.viewmodel.getLastMapZoom
 import com.vincenthzr.locationspoofer.viewmodel.handleSpoofingIntent
 import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
 import com.vincenthzr.locationspoofer.viewmodel.setIgnoredVersion
+import com.vincenthzr.locationspoofer.viewmodel.setLastMapZoom
+import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+
+// 首屏地图优先：延后后台更新检查，避免与地图样式/瓦片请求争抢启动资源。
+private const val STARTUP_UPDATE_CHECK_DELAY_MS = 6_000L
 
 enum class BottomTab(val icon: ImageVector) {
     Location(Icons.Rounded.MyLocation),
@@ -67,6 +76,7 @@ enum class MainSubScreen {
     ManageData,
     Update,
     LanguageSettings,
+    ThemeSettings,
     MapEngineSettings,
     SignatureAuth,
     RootDiagnostics,
@@ -88,8 +98,10 @@ fun MainScaffoldScreen(
     var currentSubScreen by remember { mutableStateOf(MainSubScreen.None) }
     var activeSubScreen by remember { mutableStateOf(MainSubScreen.None) }
     var mapController by remember { mutableStateOf<AppMapController?>(null) }
+    var suppressCameraConfirmCount by remember { mutableIntStateOf(0) }
     val currentSelectedTab by rememberUpdatedState(selectedTab)
-    val isDark = isSystemInDarkTheme()
+    val currentPickMode by rememberUpdatedState(uiState.mapPickMode)
+    val isDark = AppThemeMode.resolveIsDark(uiState.themeMode, isSystemInDarkTheme())
     val updateViewModel: UpdateViewModel = koinViewModel()
 
     val backdrop = rememberLayerBackdrop()
@@ -102,8 +114,9 @@ fun MainScaffoldScreen(
     }
     val latestRelease = targetReleases.firstOrNull()
 
-    // 软件启动进入主界面时，立即在后台检索是否有新版本发布
+    // 更新检查会占用网络与 CPU，延后执行以优先完成地图首屏加载。
     LaunchedEffect(Unit) {
+        delay(STARTUP_UPDATE_CHECK_DELAY_MS)
         updateViewModel.fetchReleases()
     }
 
@@ -141,6 +154,16 @@ fun MainScaffoldScreen(
         if (selectedTab == 0) {
             mapController?.clear()
             mapController?.setMapType(uiState.mapType)
+        }
+    }
+
+    LaunchedEffect(selectedTab, mapController, uiState.mapPickMode) {
+        if (selectedTab != BottomTab.Location.ordinal) return@LaunchedEffect
+        val controller = mapController ?: return@LaunchedEffect
+        controller.setOnMapClickListener { lat, lng ->
+            if (uiState.mapPickMode == MapPickMode.TAP) {
+                viewModel.handleSpoofingIntent(SpoofingIntent.ConfirmMapPoint(lat, lng))
+            }
         }
     }
 
@@ -212,16 +235,26 @@ fun MainScaffoldScreen(
                         modifier = Modifier.fillMaxSize(),
                         mapEngine = uiState.mapEngine,
                         isDomestic = viewModel.isDomesticEnvironment(),
+                        isDarkOverride = isDark,
                         onMapReady = { controller ->
                             mapController = controller
                             controller.disableUiControls()
                             controller.setMapType(uiState.mapType)
-                            val initLat = uiState.latitudeInput.toDoubleOrNull() ?: 39.9042
-                            val initLng = uiState.longitudeInput.toDoubleOrNull() ?: 116.4074
-                            controller.moveCamera(initLat, initLng, 15f)
+                            val initialCamera = InitialViewport.decide(
+                                savedLat = uiState.latitudeInput,
+                                savedLng = uiState.longitudeInput,
+                                savedZoom = viewModel.getLastMapZoom()
+                            )
+                            controller.moveCamera(initialCamera.lat, initialCamera.lng, initialCamera.zoom)
+                            suppressCameraConfirmCount = if (initialCamera.hasPosition) 1 else 0
 
                             controller.setOnCameraChangeListener { lat, lng ->
-                                if (currentSelectedTab == BottomTab.Location.ordinal) {
+                                controller.cameraZoom?.toFloat()?.let { viewModel.setLastMapZoom(it) }
+                                if (suppressCameraConfirmCount > 0) {
+                                    suppressCameraConfirmCount--
+                                    return@setOnCameraChangeListener
+                                }
+                                if (currentSelectedTab == BottomTab.Location.ordinal && currentPickMode == MapPickMode.CENTER) {
                                     viewModel.handleSpoofingIntent(
                                         SpoofingIntent.ConfirmMapPoint(
                                             lat,
@@ -231,7 +264,7 @@ fun MainScaffoldScreen(
                                 }
                             }
                             controller.setOnCameraMoveListener { lat, lng ->
-                                if (currentSelectedTab == BottomTab.Location.ordinal) {
+                                if (currentSelectedTab == BottomTab.Location.ordinal && currentPickMode == MapPickMode.CENTER) {
                                     viewModel.handleSpoofingIntent(
                                         SpoofingIntent.MapPointMoved(
                                             lat,
@@ -240,12 +273,17 @@ fun MainScaffoldScreen(
                                     )
                                 }
                             }
+                            controller.setOnMapClickListener { lat, lng ->
+                                if (currentSelectedTab == BottomTab.Location.ordinal && currentPickMode == MapPickMode.TAP) {
+                                    viewModel.handleSpoofingIntent(SpoofingIntent.ConfirmMapPoint(lat, lng))
+                                }
+                            }
                         }
                     )
 
                     // 定位选点十字准心（仅在定位 Tab 显示）
                     AnimatedVisibility(
-                        visible = selectedTab == 0,
+                        visible = selectedTab == 0 && uiState.mapPickMode == MapPickMode.CENTER,
                         modifier = Modifier.align(Alignment.Center)
                     ) {
                         Icon(
@@ -257,6 +295,13 @@ fun MainScaffoldScreen(
                                 .padding(bottom = 16.dp)
                         )
                     }
+                }
+
+                LaunchedEffect(uiState.mapPickMode, uiState.mapConfirmedPoint, selectedTab, mapController) {
+                    val controller = mapController ?: return@LaunchedEffect
+                    val point = uiState.mapConfirmedPoint
+                    val show = uiState.mapPickMode == MapPickMode.TAP && selectedTab == BottomTab.Location.ordinal && point != null
+                    if (show) controller.setPickMarker(point!!.first, point!!.second) else controller.setPickMarker(null, null)
                 }
 
                 // 底部 Tab 内容切换（纯左右完整切换，无渐变）
@@ -333,6 +378,7 @@ fun MainScaffoldScreen(
                             tabBarHeight = paddingValues.calculateBottomPadding(),
                             onNavigateToUpdate = { currentSubScreen = MainSubScreen.Update },
                             onNavigateToLanguage = { currentSubScreen = MainSubScreen.LanguageSettings },
+                            onNavigateToTheme = { currentSubScreen = MainSubScreen.ThemeSettings },
                             onNavigateToMapEngine = { currentSubScreen = MainSubScreen.MapEngineSettings },
                             onNavigateToSignatureAuth = { currentSubScreen = MainSubScreen.SignatureAuth },
                             onNavigateToRootDiagnostics = { currentSubScreen = MainSubScreen.RootDiagnostics },
@@ -393,6 +439,13 @@ fun MainScaffoldScreen(
                     )
 
                     MainSubScreen.LanguageSettings -> com.vincenthzr.locationspoofer.ui.screen.settings.LanguageSettingsScreen(
+                        viewModel = viewModel,
+                        uiState = uiState,
+                        isDark = isDark,
+                        onClose = { currentSubScreen = MainSubScreen.None }
+                    )
+
+                    MainSubScreen.ThemeSettings -> com.vincenthzr.locationspoofer.ui.screen.settings.ThemeSettingsScreen(
                         viewModel = viewModel,
                         uiState = uiState,
                         isDark = isDark,

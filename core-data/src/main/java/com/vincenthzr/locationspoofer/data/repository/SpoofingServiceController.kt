@@ -10,7 +10,8 @@ import android.content.Context
  */
 interface SpoofingServiceController {
     val isRunning: Boolean
-    fun startForeground(context: Context, lat: Double, lng: Double)
+    fun startForeground(context: Context, lat: Double, lng: Double, speedMs: Double = 0.0, isRouteMode: Boolean = false, paused: Boolean = false)
+    fun updateNotification(context: Context, lat: Double, lng: Double, speedMs: Double, isRouteMode: Boolean, paused: Boolean)
     fun stop(context: Context)
 
     /** 悬浮摇杆当前是否显示 */

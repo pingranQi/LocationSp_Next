@@ -275,4 +275,24 @@ class TrajectoryTrackTest {
     // 平滑：把密集 GPS 采样简化成干净的路点序列
     // ==============================================================
 
+    @Test(timeout = 2_000)
+    fun `two point position interpolation terminates inside the segment`() {
+        val end = GeoMath.destination(start, 0.0, 2.0)
+        val track = TrajectoryTrack(listOf(
+            TrajectoryPoint(start.lat, start.lng, 0.0),
+            TrajectoryPoint(end.lat, end.lng, 1.0)
+        ))
+        assertEquals(1.0, GeoMath.distance(start, track.positionAt(0.5)), 0.02)
+    }
+
+    @Test(timeout = 2_000)
+    fun `two point speed lookup terminates inside the segment`() {
+        val end = GeoMath.destination(start, 0.0, 2.0)
+        val track = TrajectoryTrack(listOf(
+            TrajectoryPoint(start.lat, start.lng, 0.0),
+            TrajectoryPoint(end.lat, end.lng, 1.0)
+        ))
+        assertEquals(2.0, track.speedAt(0.5), 0.02)
+    }
+
 }

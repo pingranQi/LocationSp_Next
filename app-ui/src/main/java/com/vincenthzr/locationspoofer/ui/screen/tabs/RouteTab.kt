@@ -66,12 +66,14 @@ import com.vincenthzr.locationspoofer.viewmodel.fetchCurrentLocation
 import com.vincenthzr.locationspoofer.viewmodel.finishSelectingPoints
 import com.vincenthzr.locationspoofer.viewmodel.isDomesticEnvironment
 import com.vincenthzr.locationspoofer.viewmodel.performLocalSearch
+import com.vincenthzr.locationspoofer.viewmodel.backToSelectingPoints
 import com.vincenthzr.locationspoofer.viewmodel.restartSelectingPoints
 import com.vincenthzr.locationspoofer.viewmodel.setCustomSpeedMs
 import com.vincenthzr.locationspoofer.viewmodel.setEnableStepSimulation
 import com.vincenthzr.locationspoofer.viewmodel.setIsAutoCadence
 import com.vincenthzr.locationspoofer.viewmodel.setMapEngine
 import com.vincenthzr.locationspoofer.viewmodel.setMapType
+import com.vincenthzr.locationspoofer.viewmodel.setMapPickMode
 import com.vincenthzr.locationspoofer.viewmodel.setRouteRunMode
 import com.vincenthzr.locationspoofer.viewmodel.setRouteSimMode
 import com.vincenthzr.locationspoofer.viewmodel.setSatelliteCount
@@ -138,6 +140,7 @@ fun RouteTab(
     val isRunning = stage == RoutePlanStage.RUNNING
     val isManual = uiState.routeRunMode == RouteRunMode.MANUAL
     val routePoints = uiState.routePoints
+    var pendingTapPoint by remember { mutableStateOf<Pair<Double, Double>?>(null) }
 
     val submitSearch: () -> Unit = {
         focusManager.clearFocus()
@@ -187,6 +190,21 @@ fun RouteTab(
     LaunchedEffect(mapController, uiState.mapType, isActive) {
         if (!isActive) return@LaunchedEffect
         mapController?.setMapType(uiState.mapType)
+    }
+
+    LaunchedEffect(mapController, stage, uiState.mapPickMode, isActive) {
+        if (!isActive) return@LaunchedEffect
+        val controller = mapController ?: return@LaunchedEffect
+        if (stage == RoutePlanStage.SELECTING && uiState.mapPickMode == MapPickMode.TAP) {
+            controller.setOnMapClickListener { lat, lng ->
+                pendingTapPoint = lat to lng
+                controller.setPickMarker(lat, lng)
+            }
+        } else {
+            controller.setOnMapClickListener { _, _ -> }
+            pendingTapPoint = null
+            controller.setPickMarker(null, null)
+        }
     }
 
     val manageDataList = manageDataViewModel.uiState.collectAsState().value.dataList
@@ -337,7 +355,7 @@ fun RouteTab(
                 }
 
                 // 中心瞄准十字准心（选点阶段显示，搜索激活时隐藏）
-                if ((stage == RoutePlanStage.SELECTING || stage == RoutePlanStage.IDLE) && !searchActive) {
+                if ((stage == RoutePlanStage.SELECTING || stage == RoutePlanStage.IDLE) && !searchActive && uiState.mapPickMode == MapPickMode.CENTER) {
                     Icon(
                         Icons.Rounded.AddLocationAlt,
                         contentDescription = null,
@@ -511,23 +529,31 @@ fun RouteTab(
                     routePoints = routePoints,
                     uiState = uiState,
                     onConfirmPoint = {
-                        val tLat = mapController?.cameraTargetLat
-                        val tLng = mapController?.cameraTargetLng
-                        if (tLat != null && tLng != null) {
-                            viewModel.addRoutePoint(tLat, tLng)
+                        if (uiState.mapPickMode == MapPickMode.TAP) {
+                            val point = pendingTapPoint
+                            if (point == null) {
+                                Toast.makeText(context, context.getString(R.string.route_tap_pick_first), Toast.LENGTH_SHORT).show()
+                            } else {
+                                viewModel.addRoutePoint(point.first, point.second)
+                                pendingTapPoint = null
+                                mapController?.setPickMarker(null, null)
+                            }
                         } else {
-                            val fallbackLat = uiState.latitudeInput.toDoubleOrNull()
-                            val fallbackLng = uiState.longitudeInput.toDoubleOrNull()
-                            if (fallbackLat != null && fallbackLng != null) {
-                                viewModel.addRoutePoint(fallbackLat, fallbackLng)
+                            val tLat = mapController?.cameraTargetLat
+                            val tLng = mapController?.cameraTargetLng
+                            if (tLat != null && tLng != null) viewModel.addRoutePoint(tLat, tLng)
+                            else {
+                                val fallbackLat = uiState.latitudeInput.toDoubleOrNull()
+                                val fallbackLng = uiState.longitudeInput.toDoubleOrNull()
+                                if (fallbackLat != null && fallbackLng != null) viewModel.addRoutePoint(fallbackLat, fallbackLng)
                             }
                         }
                     },
                     onFinishSelecting = {
                         viewModel.finishSelectingPoints()
                     },
-                    onRestartSelecting = {
-                        viewModel.restartSelectingPoints()
+                    onBackToSelecting = {
+                        viewModel.backToSelectingPoints()
                     },
                     onSaveRoute = { showSaveRouteDialog = true },
                     onStartPlanning = { viewModel.prepareRouteSimulationOptions { showConfigDialog = true } },
@@ -716,6 +742,8 @@ fun RouteTab(
             onMapTypeSelected = { viewModel.setMapType(it) },
             currentMapEngine = uiState.mapEngine,
             onMapEngineSelected = { viewModel.setMapEngine(it) },
+            currentPickMode = uiState.mapPickMode,
+            onPickModeSelected = { viewModel.setMapPickMode(it) },
             onDismiss = { showMapTypeDialog = false }
         )
     }

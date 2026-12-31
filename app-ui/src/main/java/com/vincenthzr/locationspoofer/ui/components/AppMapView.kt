@@ -1,6 +1,7 @@
 package com.vincenthzr.locationspoofer.ui.components
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -10,6 +11,7 @@ import com.vincenthzr.locationspoofer.data.model.MapEngine
 import com.vincenthzr.locationspoofer.ui.components.map.AMapViewContainer
 import com.vincenthzr.locationspoofer.ui.components.map.BaiduMapViewContainer
 import com.vincenthzr.locationspoofer.ui.components.map.GoogleMapViewContainer
+import com.vincenthzr.locationspoofer.ui.components.map.MapLoadingOverlay
 import com.vincenthzr.locationspoofer.ui.components.map.OsmMapViewContainer
 
 interface AppMapMarker {
@@ -46,8 +48,11 @@ interface AppMapController {
     fun moveCamera(lat: Double, lng: Double, zoom: Float? = null)
     val cameraTargetLat: Double?
     val cameraTargetLng: Double?
+    val cameraZoom: Double?
     fun setOnCameraChangeListener(onFinish: (lat: Double, lng: Double) -> Unit)
     fun setOnCameraMoveListener(onMove: (lat: Double, lng: Double) -> Unit)
+    fun setOnMapClickListener(onClick: (lat: Double, lng: Double) -> Unit)
+    fun setPickMarker(lat: Double?, lng: Double?)
     fun disableUiControls()
     fun setMapType(type: AppMapType)
     fun setDarkMode(isDark: Boolean, context: android.content.Context)
@@ -63,13 +68,24 @@ typealias GaodeMarkerHelper = com.vincenthzr.locationspoofer.ui.components.map.G
 fun AppMapView(
     mapEngine: MapEngine,
     isDomestic: Boolean,
+    isDarkOverride: Boolean? = null,
     modifier: Modifier = Modifier,
-    onMapReady: (AppMapController) -> Unit
+    showLoadingOverlay: Boolean = true,
+    onMapReady: (AppMapController) -> Unit,
+    onMapLoaded: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val isDark = isSystemInDarkTheme()
+    val isDark = isDarkOverride ?: isSystemInDarkTheme()
     var mapController by remember { mutableStateOf<AppMapController?>(null) }
+    var mapLoaded by remember(mapEngine) { mutableStateOf(false) }
+    val latestOnMapLoaded by rememberUpdatedState(onMapLoaded)
+    val handleMapLoaded = {
+        if (!mapLoaded) {
+            mapLoaded = true
+            latestOnMapLoaded()
+        }
+    }
 
     LaunchedEffect(isDark, mapController) {
         mapController?.setDarkMode(isDark, context)
@@ -83,50 +99,14 @@ fun AppMapView(
         else -> MapEngine.OSM
     }
 
-    when (activeEngine) {
-        MapEngine.OSM -> {
-            OsmMapViewContainer(
-                context = context,
-                lifecycleOwner = lifecycleOwner,
-                isDark = isDark,
-                modifier = modifier,
-                onMapReady = onMapReady,
-                onControllerCreated = { mapController = it }
-            )
+    Box {
+        when (activeEngine) {
+            MapEngine.OSM -> OsmMapViewContainer(context, lifecycleOwner, isDark, modifier, onMapReady, { mapController = it }, handleMapLoaded)
+            MapEngine.BAIDU -> BaiduMapViewContainer(context, lifecycleOwner, isDark, modifier, onMapReady, { mapController = it }, handleMapLoaded)
+            MapEngine.GOOGLE -> GoogleMapViewContainer(context, lifecycleOwner, isDark, modifier, onMapReady, { mapController = it }, handleMapLoaded)
+            else -> AMapViewContainer(context, lifecycleOwner, isDark, modifier, onMapReady, { mapController = it }, handleMapLoaded)
         }
-
-        MapEngine.BAIDU -> {
-            BaiduMapViewContainer(
-                context = context,
-                lifecycleOwner = lifecycleOwner,
-                isDark = isDark,
-                modifier = modifier,
-                onMapReady = onMapReady,
-                onControllerCreated = { mapController = it }
-            )
-        }
-
-        MapEngine.GOOGLE -> {
-            GoogleMapViewContainer(
-                context = context,
-                lifecycleOwner = lifecycleOwner,
-                isDark = isDark,
-                modifier = modifier,
-                onMapReady = onMapReady,
-                onControllerCreated = { mapController = it }
-            )
-        }
-
-        else -> {
-            AMapViewContainer(
-                context = context,
-                lifecycleOwner = lifecycleOwner,
-                isDark = isDark,
-                modifier = modifier,
-                onMapReady = onMapReady,
-                onControllerCreated = { mapController = it }
-            )
-        }
+        if (showLoadingOverlay) MapLoadingOverlay(visible = !mapLoaded)
     }
 }
 

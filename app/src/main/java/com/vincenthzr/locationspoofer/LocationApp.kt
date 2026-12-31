@@ -4,8 +4,9 @@ import android.app.Application
 import com.amap.api.location.AMapLocationClient
 import com.amap.api.maps.MapsInitializer
 import com.amap.api.services.core.ServiceSettings
-import com.google.android.libraries.places.api.Places
 import com.vincenthzr.locationspoofer.di.appModules
+import com.vincenthzr.locationspoofer.ui.util.LauncherIconSwitcher
+import com.vincenthzr.locationspoofer.utils.AppIconStyle
 import com.vincenthzr.locationspoofer.utils.XposedModuleStatus
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
@@ -19,6 +20,7 @@ class LocationApp : Application(), XposedServiceHelper.OnServiceListener {
         super.onCreate()
 
         val prefs = getSharedPreferences("app_settings", MODE_PRIVATE)
+        LauncherIconSwitcher.apply(this, prefs.getString("app_icon_style", AppIconStyle.LIGHT) ?: AppIconStyle.LIGHT)
         MapsInitializer.updatePrivacyShow(this, true, true)
         MapsInitializer.updatePrivacyAgree(this, true)
         ServiceSettings.updatePrivacyShow(this, true, true)
@@ -38,22 +40,16 @@ class LocationApp : Application(), XposedServiceHelper.OnServiceListener {
             com.baidu.mapapi.SDKInitializer.setApiKey(baiduApiKey)
         }
 
+        // 百度 SDK 的重量级 initialize() 延迟到首次创建百度地图时执行。
+        // 隐私同意与坐标类型仍在启动期设置，确保初始化前置配置已完成。
         try {
             com.baidu.mapapi.SDKInitializer.setAgreePrivacy(this, true)
             com.baidu.mapapi.SDKInitializer.setCoordType(com.baidu.mapapi.CoordType.GCJ02)
-            com.baidu.mapapi.SDKInitializer.initialize(this)
         } catch (e: Exception) {
             e.printStackTrace()
         }
 
-        val googleApiKey = prefs.getString("google_api_key", "")
-        if (!Places.isInitialized() && !googleApiKey.isNullOrBlank()) {
-            try {
-                Places.initialize(this, googleApiKey)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
+        // Google Places is initialized lazily on the first search request.
 
         startKoin {
             androidLogger()

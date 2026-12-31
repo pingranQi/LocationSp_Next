@@ -22,12 +22,18 @@ on:
 permissions:
   contents: write
 
+# 同一分支重复触发时取消旧构建，避免产物互相覆盖。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # 产物命名：LocationSp_Next-{scheme}-{abi}.apk
 # 因为开了 ABI 拆分 + scoped/global 两个变体，一次构建最多产出 4 个 APK，后缀不能省。
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout Code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -71,35 +77,44 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           "$SDKMANAGER" --install "platform-tools"
 
-          # compileSdk 37 可能尚未发布（项目用AGP 9.3.1，compileSdk = 37）。
-          # 这里自适应：优先装37，不存在就退回 runner 上已装的最高版本平台，
-          # 并用 compileSdkVersion 覆盖，让构建至少有机会跑起来。
-          #
-          # 关键：sdkmanager --list 里 platforms;android-37 这样的「纯大版本」条目
-          # 通常并不存在，实际存在的是带小版本号的条目（android-37.0 / 37.1 / 37.2-betaN）。
-          # 因此这里直接列出 --list 中真实存在的 platforms 条目，按「去掉 beta 后数值最大」
-          # 排序取第一个去安装；只有取不到时才逐个大版本号降级尝试。
+          # Prefer a locally installed 37.x platform. Remote --list may advertise packages
+          # that are not actually downloadable (for example a newly listed 38.0).
           PLATFORM=""
-          CANDIDATES="$("$SDKMANAGER" --list 2>/dev/null \
-                | sed -n 's/^[[:space:]]*platforms;android-\([0-9][0-9.]*\).*/\1/p' \
+          LOCAL_PLATFORMS="$(ls "$ANDROID_HOME/platforms" 2>/dev/null \
+                | sed -n 's/^android-\\([0-9][0-9.]*\\)$/\\1/p' \
                 | grep -v -E '(beta|rc|dev)' \
-                | awk -F. '{ printf "%d.%03d\n", $1, $2 }' \
-                | sort -rn | head -n1)"
-          if [ -n "$CANDIDATES" ]; then
-            VER="$(echo "$CANDIDATES" | awk -F. '{ printf "%d.%d", $1, $2 }')"
-            echo ">>> 候选平台: platforms;android-$VER"
-            if "$SDKMANAGER" --install "platforms;android-$VER"; then
-              PLATFORM="$VER"
+                | awk -F. '{ printf "%d.%03d %s\\n", $1, ($2==""?0:$2), $0 }' \
+                | sort -rn | awk '{ print $2 }')"
+          echo ">>> 本地已安装平台: ${LOCAL_PLATFORMS:-（无）}"
+          for V in $LOCAL_PLATFORMS; do
+            MAJ="${V%%.*}"
+            if [ "$MAJ" -ge 37 ]; then
+              PLATFORM="$V"
+              echo ">>> 采用本地已安装: android-$V"
+              break
             fi
-          fi
-          # 兜底：按大版本号逐个尝试
-          for CAND in 37 36 35; do
-            [ -n "$PLATFORM" ] && break
-            echo ">>> 尝试 platforms;android-$CAND"
-            "$SDKMANAGER" --install "platforms;android-$CAND" && PLATFORM="$CAND" || true
           done
+
+          # No local 37.x? Try known package names in descending order.
           if [ -z "$PLATFORM" ]; then
-            echo "警告：未能安装任何平台，继续构建让 Gradle 给出明确报错"
+            for V in 37.2 37.1 37.0 37; do
+              echo ">>> 尝试安装 platforms;android-$V"
+              if "$SDKMANAGER" --install "platforms;android-$V" > /dev/null 2>&1; then
+                PLATFORM="$V"
+                echo ">>> 安装成功: android-$V"
+                break
+              fi
+            done
+          fi
+
+          # Fall back only to a platform already present locally.
+          if [ -z "$PLATFORM" ] && [ -n "$LOCAL_PLATFORMS" ]; then
+            PLATFORM="$(echo "$LOCAL_PLATFORMS" | head -n1)"
+            echo ">>> 37.x 不可用，退回本地平台 android-$PLATFORM"
+          fi
+
+          if [ -z "$PLATFORM" ]; then
+            echo "警告：未能确定任何平台，继续构建让 Gradle 给出明确报错"
             echo "COMPILE_SDK=36" >> "$GITHUB_OUTPUT"
           else
             echo "COMPILE_SDK=$PLATFORM" >> "$GITHUB_OUTPUT"
@@ -177,7 +192,7 @@ jobs:
 
       - name: Build APKs
         id: build
-        continue-on-error: true
+        # 不设 continue-on-error：Gradle 编译失败必须在本步骤直接判定失败。
         env:
           # Build-only scope; the key is not exposed to unrelated workflow steps.
           GOOGLE_MAPS_API_KEY: ${{ inputs.google_maps_api_key }}
@@ -205,10 +220,15 @@ jobs:
           find app/build -maxdepth 2 -type d 2>/dev/null | head -n 30 || true
           echo "=== 全仓库 *.apk ==="
           find . -name "*.apk" -type f -not -path "./.git/*" 2>/dev/null | head -n 30 || true
+          if [ "$RC" -ne 0 ]; then
+            echo "=== 编译失败，关键错误 ==="
+            grep -nE "FAILURE:|What went wrong|^e: |error:|Caused by:|Execution failed|Could not (find|resolve|compile|download)|A problem occurred" gradle-build.log 2>/dev/null | head -n 25 || true
+          fi
           exit $RC
 
       - name: Collect APKs
         id: collect
+        if: ${{ steps.build.outcome == 'success' }}
         run: |
           mkdir -p dist
           # 不写死 APK 输出目录：AGP 9 配合 ABI 拆分时产物路径随版本变化，
@@ -307,6 +327,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify build produced APKs
+        if: ${{ steps.build.outcome == 'success' }}
         run: |
           if [ "${{ steps.collect.outputs.APK_COUNT }}" = "0" ]; then
             echo "::error::没有产出任何 APK"
@@ -315,7 +336,7 @@ jobs:
           echo "产出 ${{ steps.collect.outputs.APK_COUNT }} 个 APK"
 
       - name: Publish APKs to GitHub Release
-        if: ${{ steps.build.outcome == 'success' }}
+        if: ${{ steps.build.outcome == 'success' && steps.collect.outcome == 'success' }}
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: debug-build-${{ github.run_number }}

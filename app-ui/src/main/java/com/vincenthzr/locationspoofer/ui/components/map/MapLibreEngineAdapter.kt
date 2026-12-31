@@ -3,8 +3,10 @@
 package com.vincenthzr.locationspoofer.ui.components.map
 
 import android.content.Context
+import com.vincenthzr.locationspoofer.ui.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -22,6 +24,7 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.FillLayer
@@ -56,10 +59,11 @@ import org.maplibre.geojson.Polygon
  */
 class MapLibreControllerImpl(
     private val map: MapLibreMap,
-    private val context: Context
+    private val context: Context,
+    initialDark: Boolean = false
 ) : AppMapController {
 
-    private var isDarkMode: Boolean = false
+    private var isDarkMode: Boolean = initialDark
     private var currentMapType: AppMapType = AppMapType.NORMAL
     private var styleApplied: Boolean = false
 
@@ -97,6 +101,8 @@ class MapLibreControllerImpl(
 
     private var cameraFinishListener: ((Double, Double) -> Unit)? = null
     private var cameraMoveListener: ((Double, Double) -> Unit)? = null
+    private var mapClickListener: ((Double, Double) -> Unit)? = null
+    private var pickMarker: Any? = null
 
     init {
         map.addOnCameraMoveListener {
@@ -108,6 +114,11 @@ class MapLibreControllerImpl(
             val target = map.cameraPosition.target ?: return@addOnCameraIdleListener
             val gcj = wgs84ToGcj02(target.latitude, target.longitude)
             cameraFinishListener?.invoke(gcj.first, gcj.second)
+        }
+        map.addOnMapClickListener { point ->
+            val gcj = wgs84ToGcj02(point.latitude, point.longitude)
+            mapClickListener?.invoke(gcj.first, gcj.second)
+            true
         }
     }
 
@@ -309,6 +320,7 @@ class MapLibreControllerImpl(
             val target = map.cameraPosition.target ?: return null
             return wgs84ToGcj02(target.latitude, target.longitude).second
         }
+    override val cameraZoom: Double? get() = map.cameraPosition.zoom
 
     override fun setOnCameraChangeListener(onFinish: (lat: Double, lng: Double) -> Unit) {
         cameraFinishListener = onFinish
@@ -316,6 +328,23 @@ class MapLibreControllerImpl(
 
     override fun setOnCameraMoveListener(onMove: (lat: Double, lng: Double) -> Unit) {
         cameraMoveListener = onMove
+    }
+    override fun setOnMapClickListener(onClick: (lat: Double, lng: Double) -> Unit) {
+        mapClickListener = onClick
+    }
+
+    override fun setPickMarker(lat: Double?, lng: Double?) {
+        runCatching { (pickMarker as? Marker)?.remove() }
+        pickMarker = null
+        if (lat == null || lng == null) return
+        runCatching {
+            val wgs = gcj02ToWgs84(lat, lng)
+            val bitmap = GaodeMarkerHelper.getMarkerBitmap(context, "", MarkerType.DEFAULT)
+            pickMarker = map.addMarker(
+                MarkerOptions().position(LatLng(wgs.first, wgs.second))
+                    .icon(IconFactory.getInstance(context).fromBitmap(bitmap))
+            )
+        }
     }
 
     override fun disableUiControls() {
@@ -368,12 +397,25 @@ class MapLibreControllerImpl(
             custom.isNotEmpty() ->
                 Style.Builder().fromJson(buildRasterStyleJson(custom))
 
+            isDarkMode ->
+                darkVectorStyleBuilder()
+
             else ->
-                Style.Builder().fromUri(if (isDarkMode) VECTOR_DARK_STYLE_URL else VECTOR_LIGHT_STYLE_URL)
+                Style.Builder().fromUri(VECTOR_LIGHT_STYLE_URL)
         }
         map.setStyle(builder) { style ->
             rebuildOverlays(style)
         }
+    }
+
+    /** Load the bundled dark vector style; use fromUri for the online fallback (not fromJson). */
+    private fun darkVectorStyleBuilder(): Style.Builder = runCatching {
+        val json = context.resources.openRawResource(R.raw.map_style_dark_ofm)
+            .bufferedReader()
+            .use { it.readText() }
+        Style.Builder().fromJson(json)
+    }.getOrElse {
+        Style.Builder().fromUri(VECTOR_DARK_STYLE_URL)
     }
 
     /** 读取用户自定义瓦片地址；留空表示使用内置 OpenFreeMap 矢量样式。 */
@@ -498,6 +540,19 @@ private fun ensureMapLibreInitialized(context: Context) {
     runCatching { org.maplibre.android.MapLibre.getInstance(context.applicationContext) }
 }
 
+// 使用 Android 系统字体绘制汉字，避免首屏逐个下载 CJK glyph range。
+private const val LOCAL_IDEOGRAPH_FONT_FAMILY = "sans-serif"
+
+private const val DARK_CANVAS_COLOR = 0xFF0A0A0B.toInt()
+private const val LIGHT_CANVAS_COLOR = 0xFFF6F8FA.toInt()
+
+private fun mapLibreOptions(): MapLibreMapOptions =
+    MapLibreMapOptions()
+        .localIdeographFontFamily(LOCAL_IDEOGRAPH_FONT_FAMILY)
+        // TextureView 参与普通 View 合成，使 Compose/MIUI backdrop 能采集地图内容。
+        // 代价是额外一次纹理合成/显存拷贝；此处与地图底栏背景采集功能配套。
+        .textureMode(true)
+
 @Composable
 fun OsmMapViewContainer(
     context: Context,
@@ -505,11 +560,19 @@ fun OsmMapViewContainer(
     isDark: Boolean,
     modifier: Modifier = Modifier,
     onMapReady: (AppMapController) -> Unit,
-    onControllerCreated: (AppMapController) -> Unit
+    onControllerCreated: (AppMapController) -> Unit,
+    onMapLoaded: () -> Unit = {}
 ) {
     val mapView = remember {
         ensureMapLibreInitialized(context)
-        MapView(context).apply { onCreate(null) }
+        MapView(context, mapLibreOptions()).apply {
+            setBackgroundColor(if (isDark) DARK_CANVAS_COLOR else LIGHT_CANVAS_COLOR)
+            onCreate(null)
+        }
+    }
+
+    LaunchedEffect(isDark) {
+        mapView.setBackgroundColor(if (isDark) DARK_CANVAS_COLOR else LIGHT_CANVAS_COLOR)
     }
 
     DisposableEffect(lifecycleOwner.lifecycle) {
@@ -540,9 +603,32 @@ fun OsmMapViewContainer(
         factory = {
             mapView.apply {
                 getMapAsync { map ->
-                    val controller = MapLibreControllerImpl(map, context)
+                    val controller = MapLibreControllerImpl(map, context, initialDark = isDark)
                     controller.setMapType(AppMapType.NORMAL)
                     controller.setDarkMode(isDark, context)
+
+                    var notified = false
+                    var styleLoaded = false
+                    val notifyLoaded = {
+                        if (!notified) {
+                            notified = true
+                            onMapLoaded()
+                        }
+                    }
+                    val styleListener = MapView.OnDidFinishLoadingStyleListener { styleLoaded = true }
+                    addOnDidFinishLoadingStyleListener(styleListener)
+                    var frameListener: MapView.OnDidFinishRenderingFrameListener? = null
+                    frameListener = MapView.OnDidFinishRenderingFrameListener { _, _, _ ->
+                        if (styleLoaded) {
+                            frameListener?.let { removeOnDidFinishRenderingFrameListener(it) }
+                            notifyLoaded()
+                        }
+                    }
+                    frameListener?.let { addOnDidFinishRenderingFrameListener(it) }
+                    val failListener = MapView.OnDidFailLoadingMapListener { notifyLoaded() }
+                    addOnDidFailLoadingMapListener(failListener)
+                    postDelayed({ notifyLoaded() }, 2500L)
+
                     onControllerCreated(controller)
                     onMapReady(controller)
                 }

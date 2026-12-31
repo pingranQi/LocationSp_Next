@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Security
@@ -55,6 +56,7 @@ import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.UpdateUiState
 import com.vincenthzr.locationspoofer.viewmodel.getSavedLanguage
+import com.vincenthzr.locationspoofer.utils.AppThemeMode
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 
 @Composable
@@ -65,6 +67,7 @@ fun InfoTab(
     tabBarHeight: Dp = 90.dp,
     onNavigateToUpdate: () -> Unit = {},
     onNavigateToLanguage: () -> Unit = {},
+    onNavigateToTheme: () -> Unit = {},
     onNavigateToMapEngine: () -> Unit = {},
     onNavigateToSignatureAuth: () -> Unit = {},
     onNavigateToRootDiagnostics: () -> Unit = {},
@@ -73,7 +76,7 @@ fun InfoTab(
     onNavigateToBackgroundKeepAlive: () -> Unit = {},
     onNavigateToEnvTokens: () -> Unit = {}
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = AppThemeMode.resolveIsDark(uiState.themeMode, isSystemInDarkTheme())
 
     val currentVersion = BuildConfig.VERSION_NAME
     val targetReleases = remember(updateUiState?.releases, uiState.checkBetaUpdates) {
@@ -90,6 +93,12 @@ fun InfoTab(
     val savedLangCode = viewModel.getSavedLanguage()
     val currentLangName = remember(savedLangCode, defaultLangText) {
         LANGUAGES.firstOrNull { it.code == savedLangCode }?.nativeName ?: defaultLangText
+    }
+
+    val currentThemeName = when (uiState.themeMode) {
+        AppThemeMode.LIGHT -> stringResource(R.string.theme_mode_light)
+        AppThemeMode.DARK -> stringResource(R.string.theme_mode_dark)
+        else -> stringResource(R.string.theme_mode_system)
     }
 
     // 本机在适配进度表里的状态（只读本地缓存 / 内置文档，不联网），非全局方案不依赖系统适配，不显示
@@ -232,6 +241,14 @@ fun InfoTab(
                             title = stringResource(R.string.select_language),
                             previewChip = currentLangName,
                             onClick = onNavigateToLanguage
+                        )
+                        SettingsEntryDivider()
+                        SettingsEntryRow(
+                            icon = Icons.Rounded.DarkMode,
+                            tint = AccentBlue,
+                            title = stringResource(R.string.theme_mode_title),
+                            previewChip = currentThemeName,
+                            onClick = onNavigateToTheme
                         )
                         SettingsEntryDivider()
                         SettingsEntryRow(

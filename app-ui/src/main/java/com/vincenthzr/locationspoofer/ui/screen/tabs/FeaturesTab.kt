@@ -123,6 +123,7 @@ fun FeaturesTab(
                 savedRoutes = pkg.savedRoutes.size,
                 appCoordinateSystems = pkg.appCoordinateSystems.size,
                 settings = if (pkg.settings != null) 1 else 0,
+                gaitTemplate = if (pkg.gait?.gaitTemplate?.isNotEmpty() == true) 1 else 0,
                 apiKeys = if (pkg.apiKeys != null) 1 else 0
             ),
             onConfirm = { selection ->

@@ -1,5 +1,7 @@
 package com.vincenthzr.locationspoofer.data.model
 
+import com.vincenthzr.locationspoofer.data.model.MapPickMode
+
 import androidx.annotation.StringRes
 import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.utils.GaitTemplate
@@ -67,6 +69,8 @@ data class AppState(
     val isInitializing: Boolean = true,
     val isLanguageSet: Boolean = true, // 默认为 true，以避免在不需要时发生闪烁
     val currentLanguage: String = "",
+    val themeMode: String = com.vincenthzr.locationspoofer.utils.AppThemeMode.SYSTEM,
+    val appIconStyle: String = com.vincenthzr.locationspoofer.utils.AppIconStyle.LIGHT,
     val hasRootAccess: Boolean = false,
     val rootSolution: RootSolution = RootSolution.AUTO,
     val vendorScheme: VendorScheme = VendorScheme.AUTO,
@@ -90,6 +94,8 @@ data class AppState(
     val awaitingTrajectoryOrigin: Boolean = false,
     /** 录制中的实时统计 */
     val trajectoryStats: TrajectoryStats = TrajectoryStats(),
+    /** True when a recording with at least three points is within the auto-close radius. */
+    val trajectoryLoopReady: Boolean = false,
     /** 已保存的轨迹列表 */
     val savedTrajectories: List<TrajectoryListItem> = emptyList(),
     /** 录制结束、等待命名保存的轨迹点（非空即弹出命名框） */
@@ -105,12 +111,15 @@ data class AppState(
     val useGaitTemplate: Boolean = false,
     val gaitRecording: GaitRecordingState = GaitRecordingState.Idle,
     val keepLastMapPosition: Boolean = true,
+    val mapPickMode: MapPickMode = MapPickMode.CENTER,
     val isTestingRootSetup: Boolean = false,
     val rootSetupTestResult: RootSetupTestResult? = null,
     val isRestartingHookedApps: Boolean = false,
     /** 非空即触发"确认重启应用"弹窗；内容来自 lsposedManager.getHookedApps() */
     val hookedAppsToRestart: List<AppInfoItem>? = null,
     val isLSPosedActive: Boolean = false,
+    /** Avoid a false inactive-framework screen while the async framework callback is pending. */
+    val isFrameworkCheckPending: Boolean = true,
     val longitudeInput: String = "",
     val latitudeInput: String = "",
     val showCoordinateError: Boolean = false,

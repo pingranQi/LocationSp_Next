@@ -23,12 +23,22 @@ class SpoofingService : Service() {
     private lateinit var locationManager: LocationManager
     private var wakeLock: PowerManager.WakeLock? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var lastLat = 0.0
+    private var lastLng = 0.0
+    private var lastSpeedMs = 0.0
+    private var lastRouteMode = false
+    private var lastPaused = false
+    private var lastNotificationAt = 0L
 
     companion object {
         const val ACTION_START = "ACTION_START"
         const val ACTION_STOP = "ACTION_STOP"
+        const val ACTION_UPDATE = "ACTION_UPDATE"
         const val EXTRA_LAT = "EXTRA_LAT"
         const val EXTRA_LNG = "EXTRA_LNG"
+        const val EXTRA_SPEED_MS = "EXTRA_SPEED_MS"
+        const val EXTRA_ROUTE_MODE = "EXTRA_ROUTE_MODE"
+        const val EXTRA_PAUSED = "EXTRA_PAUSED"
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "SpoofingServiceChannel"
 
@@ -47,8 +57,19 @@ class SpoofingService : Service() {
             ACTION_START -> {
                 val lat = intent.getDoubleExtra(EXTRA_LAT, 0.0)
                 val lng = intent.getDoubleExtra(EXTRA_LNG, 0.0)
-                startSpoofing(lat, lng)
+                val speedMs = intent.getDoubleExtra(EXTRA_SPEED_MS, 0.0)
+                val routeMode = intent.getBooleanExtra(EXTRA_ROUTE_MODE, false)
+                val paused = intent.getBooleanExtra(EXTRA_PAUSED, false)
+                startSpoofing(lat, lng, speedMs, routeMode, paused)
             }
+
+            ACTION_UPDATE -> updateNotification(
+                intent.getDoubleExtra(EXTRA_LAT, lastLat),
+                intent.getDoubleExtra(EXTRA_LNG, lastLng),
+                intent.getDoubleExtra(EXTRA_SPEED_MS, lastSpeedMs),
+                intent.getBooleanExtra(EXTRA_ROUTE_MODE, lastRouteMode),
+                intent.getBooleanExtra(EXTRA_PAUSED, lastPaused)
+            )
 
             ACTION_STOP -> stopSpoofing()
         }
@@ -56,35 +77,16 @@ class SpoofingService : Service() {
     }
 
     @SuppressLint("WakelockTimeout")
-    private fun startSpoofing(lat: Double, lng: Double) {
+    private fun startSpoofing(lat: Double, lng: Double, speedMs: Double, routeMode: Boolean, paused: Boolean) {
         acquireWakeLock()
+        lastLat = lat
+        lastLng = lng
+        lastSpeedMs = speedMs.coerceAtLeast(0.0)
+        lastRouteMode = routeMode
+        lastPaused = paused
+        lastNotificationAt = System.currentTimeMillis()
 
-        val launchIntent = packageManager.getLaunchIntentForPackage(packageName) ?: Intent()
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            launchIntent.apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.spoofing_service_title))
-            .setContentText(
-                getString(
-                    R.string.spoofing_service_content,
-                    String.format(java.util.Locale.US, "%.6f", lat),
-                    String.format(java.util.Locale.US, "%.6f", lng)
-                )
-            )
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setContentIntent(pendingIntent)
-            .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .build()
+        val notification = buildNotification(lat, lng, speedMs, routeMode, paused)
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -100,6 +102,51 @@ class SpoofingService : Service() {
             e.printStackTrace()
         }
         isRunning = true
+    }
+
+    private fun buildNotification(lat: Double, lng: Double, speedMs: Double, routeMode: Boolean, paused: Boolean): android.app.Notification {
+        val launchIntent = packageManager.getLaunchIntentForPackage(packageName) ?: Intent()
+        val pendingIntent = PendingIntent.getActivity(
+            this, 0,
+            launchIntent.apply { flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val latText = String.format(java.util.Locale.US, "%.6f", lat)
+        val lngText = String.format(java.util.Locale.US, "%.6f", lng)
+        val content = when {
+            paused -> getString(R.string.spoofing_service_content_paused, latText, lngText)
+            routeMode -> getString(R.string.spoofing_service_content_route, latText, lngText, String.format(java.util.Locale.US, "%.1f", speedMs * 3.6))
+            else -> getString(R.string.spoofing_service_content, latText, lngText)
+        }
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(getString(R.string.spoofing_service_title))
+            .setContentText(content)
+            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setContentIntent(pendingIntent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build()
+    }
+
+    private fun updateNotification(lat: Double, lng: Double, speedMs: Double, routeMode: Boolean, paused: Boolean) {
+        if (!isRunning) return
+        val now = System.currentTimeMillis()
+        val pauseChanged = paused != lastPaused
+        if (!pauseChanged && now - lastNotificationAt < 500L) return
+        lastLat = lat
+        lastLng = lng
+        lastSpeedMs = speedMs.coerceAtLeast(0.0)
+        lastRouteMode = routeMode
+        lastPaused = paused
+        lastNotificationAt = now
+        runCatching {
+            getSystemService(NotificationManager::class.java).notify(
+                NOTIFICATION_ID, buildNotification(lat, lng, speedMs, routeMode, paused)
+            )
+        }
     }
 
     private fun acquireWakeLock() {

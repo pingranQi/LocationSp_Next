@@ -107,6 +107,7 @@ class LocationSpooferDataPackageTest {
                 mapType = "SATELLITE",
                 mapEngine = "AMAP"
             ),
+            gait = ExportedGait(gaitTemplate = "{\"samples\":[1,2,3]}", useGaitTemplate = true),
             apiKeys = ExportedApiKeys(baiduApiKey = "bd-key")
         )
 
@@ -114,9 +115,10 @@ class LocationSpooferDataPackageTest {
             exportJson.encodeToString(original)
         )
 
-        assertEquals(4, restored.version)
+        assertEquals(5, restored.version)
         assertEquals(original.settings, restored.settings)
         assertEquals(original.apiKeys, restored.apiKeys)
+        assertEquals(original.gait, restored.gait)
         assertEquals(original.savedLocations, restored.savedLocations)
         assertEquals(original.appCoordinateSystems, restored.appCoordinateSystems)
     }

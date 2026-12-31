@@ -174,9 +174,12 @@ class GMapControllerImpl(
             val target = map.cameraPosition.target
             return wgs84ToGcj02(target.latitude, target.longitude).second
         }
+    override val cameraZoom: Double? get() = map.cameraPosition.zoom.toDouble()
 
     private var cameraFinishListener: ((Double, Double) -> Unit)? = null
     private var cameraMoveListener: ((Double, Double) -> Unit)? = null
+    private var mapClickListener: ((Double, Double) -> Unit)? = null
+    private var pickMarker: Any? = null
 
     init {
         map.setOnCameraMoveListener {
@@ -193,6 +196,10 @@ class GMapControllerImpl(
                 cameraFinishListener?.invoke(gcj.first, gcj.second)
             }
         }
+        map.setOnMapClickListener { point ->
+            val gcj = wgs84ToGcj02(point.latitude, point.longitude)
+            mapClickListener?.invoke(gcj.first, gcj.second)
+        }
     }
 
     override fun setOnCameraChangeListener(onFinish: (lat: Double, lng: Double) -> Unit) {
@@ -201,6 +208,23 @@ class GMapControllerImpl(
 
     override fun setOnCameraMoveListener(onMove: (lat: Double, lng: Double) -> Unit) {
         cameraMoveListener = onMove
+    }
+    override fun setOnMapClickListener(onClick: (lat: Double, lng: Double) -> Unit) {
+        mapClickListener = onClick
+    }
+
+    override fun setPickMarker(lat: Double?, lng: Double?) {
+        runCatching { (pickMarker as? com.google.android.gms.maps.model.Marker)?.remove() }
+        pickMarker = null
+        if (lat == null || lng == null) return
+        runCatching {
+            val wgs = gcj02ToWgs84(lat, lng)
+            val bitmap = GaodeMarkerHelper.getMarkerBitmap(context, "", MarkerType.DEFAULT)
+            pickMarker = map.addMarker(
+                GMarkerOptions().position(GLatLng(wgs.first, wgs.second))
+                    .icon(GBitmapDescriptorFactory.fromBitmap(bitmap)).anchor(0.5f, 0.9f)
+            )
+        }
     }
 
     override fun disableUiControls() {
@@ -260,7 +284,8 @@ fun GoogleMapViewContainer(
     isDark: Boolean,
     modifier: Modifier,
     onMapReady: (AppMapController) -> Unit,
-    onControllerCreated: (AppMapController) -> Unit
+    onControllerCreated: (AppMapController) -> Unit,
+    onMapLoaded: () -> Unit = {}
 ) {
     val gmapView = remember {
         GMapView(context).apply {
@@ -297,6 +322,7 @@ fun GoogleMapViewContainer(
                     onControllerCreated(controller)
                     controller.setDarkMode(isDark, context)
                     onMapReady(controller)
+                    map.setOnMapLoadedCallback { onMapLoaded() }
                 }
             }
         },

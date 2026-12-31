@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Switch
@@ -91,6 +92,17 @@ fun TrajectoryRecordScreen(
     // 朝向版本号：手机朝向变化超过阈值时递增，用来驱动箭头重画
     var headingTick by remember { mutableStateOf(0) }
     var drawnHeadingTick by remember { mutableStateOf(-1) }
+    var zoomTick by remember { mutableStateOf(0) }
+
+    LaunchedEffect(mapController) {
+        var lastZoom: Double? = null
+        while (true) {
+            val zoom = mapController?.cameraZoom
+            if (zoom != null && lastZoom != null && kotlin.math.abs(zoom - lastZoom) > 0.01) zoomTick++
+            if (zoom != null) lastZoom = zoom
+            delay(400)
+        }
+    }
 
     // 传感器回调在系统线程上跑，这里每 150ms 取一次当前朝向，
     // 只有变化超过阈值才触发重画，避免罗盘抖动把地图刷成幻灯片
@@ -110,7 +122,7 @@ fun TrajectoryRecordScreen(
     }
 
     // 每秒把服务里最新的采样画到地图上；朝向变化时也要重画，箭头才会跟着手机转
-    LaunchedEffect(uiState.trajectoryStats.pointCount, headingTick) {
+    LaunchedEffect(uiState.trajectoryStats.pointCount, headingTick, zoomTick) {
         val controller = mapController ?: return@LaunchedEffect
         val samples = TrajectoryRecordService.rawPoints
         if (samples.isEmpty()) {
@@ -141,7 +153,8 @@ fun TrajectoryRecordScreen(
                 points = samples.map { TrajectoryPoint(it.lat, it.lng, it.tOffsetSec) },
                 index = samples.size - 1
             )
-        val arrowPair = TrajectoryGeometry.arrowPoints(last.lat, last.lng, heading)
+        val arrowLength = TrajectoryGeometry.arrowLengthForPixels(controller.cameraZoom, last.lat, pixels = 34.0)
+        val arrowPair = TrajectoryGeometry.arrowPoints(last.lat, last.lng, heading, lengthM = arrowLength)
         controller.addPolyline(arrowPair.first, ARROW_COLOR, 5f)
         controller.addPolyline(arrowPair.second, ARROW_COLOR, 5f)
         if (pointChanged) {
@@ -220,6 +233,7 @@ fun TrajectoryRecordScreen(
                 AppMapView(
                     mapEngine = uiState.mapEngine,
                     isDomestic = viewModel.isDomesticEnvironment(),
+                    isDarkOverride = isDark,
                     modifier = Modifier.fillMaxSize(),
                     onMapReady = { controller ->
                         mapController = controller
@@ -285,6 +299,38 @@ fun TrajectoryRecordScreen(
                             color = AppColors.textSecondary(isDark),
                             fontSize = 12.sp
                         )
+                    }
+                }
+
+                if (recording && uiState.autoCloseTrajectoryLoop && uiState.trajectoryLoopReady) {
+                    MiuixCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 18.dp,
+                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = AccentGreen,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.trajectory_loop_ready),
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = AccentGreen
+                                )
+                                Text(
+                                    text = stringResource(R.string.trajectory_close_loop_desc),
+                                    fontSize = 11.sp,
+                                    color = AppColors.textSecondary(isDark),
+                                    lineHeight = 15.sp
+                                )
+                            }
+                        }
                     }
                 }
 

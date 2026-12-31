@@ -86,8 +86,9 @@ object RouteEngine {
         val progress = path.progressAfter(profile, offset, elapsedSec, stopAtDestination)
         val traveled = progress.distanceM
 
-        val pos = path.positionAt(traveled, stopAtDestination)
-        val currentSpeed = if (progress.isDwelling || pos.arrived) 0f else profile.speedAt(profile.elapsedAt(traveled)).toFloat()
+        val speedForBearing = if (progress.isDwelling) 0.0 else profile.speedAt(profile.elapsedAt(traveled))
+        val pos = path.positionAt(traveled, stopAtDestination, speedForBearing)
+        val currentSpeed = if (progress.isDwelling || pos.arrived) 0f else speedForBearing.toFloat()
         return SpoofedMotion(pos.lat, pos.lng, pos.bearing, currentSpeed)
     }
 
@@ -130,6 +131,12 @@ object RouteEngine {
         }
         val profile = paceProfile(config, speed, startTime)
         val raw = profile.stepsAt(distance)
+        // On a fresh Hook process, align the baseline first; do not add all historical steps at once.
+        if (stepRawMark <= 0.0) {
+            stepDistanceMark = distance
+            stepRawMark = raw
+            return 0.0
+        }
         val delta = if (distance < stepDistanceMark) 0.0 else (raw - stepRawMark).coerceAtLeast(0.0)
         stepDistanceMark = distance
         stepRawMark = raw

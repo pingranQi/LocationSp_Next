@@ -2,6 +2,7 @@ package com.vincenthzr.locationspoofer.data.repository
 
 import com.vincenthzr.locationspoofer.data.model.SavedLocation
 import com.vincenthzr.locationspoofer.data.model.SavedRoute
+import com.vincenthzr.locationspoofer.data.model.MapPickMode
 import com.vincenthzr.locationspoofer.utils.SettingsManager
 
 class SettingsRepository(private val settingsManager: SettingsManager) {
@@ -26,7 +27,17 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
         settingsManager.isLanguageSet = value
     }
 
+    fun getThemeMode(): String = settingsManager.themeMode
+
+    fun setThemeMode(value: String) { settingsManager.themeMode = value }
+
     fun getLanguage(): String = settingsManager.language
+    fun getAppIconStyle(): String = settingsManager.appIconStyle
+
+    fun setAppIconStyle(value: String) {
+        settingsManager.appIconStyle = value
+    }
+
 
     fun setLanguage(value: String) {
         settingsManager.language = value
@@ -255,6 +266,10 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
             settingsManager.keepLastMapPosition = value
         }
 
+    var mapPickMode: MapPickMode
+        get() = MapPickMode.fromName(settingsManager.mapPickMode)
+        set(value) { settingsManager.mapPickMode = value.name }
+
     /**
      * 路线模拟：记住上一次选择的运行模式 / 巡航速度档位 / 自定义速度。
      * 只做持久化，不影响任何算法；默认值与旧硬编码默认值保持一致，升级后行为不变。
@@ -293,6 +308,12 @@ class SettingsRepository(private val settingsManager: SettingsManager) {
     fun setLastMapPosition(lat: String, lng: String) {
         settingsManager.lastMapLat = lat
         settingsManager.lastMapLng = lng
+    }
+
+    fun getLastMapZoom(): Float? = settingsManager.lastMapZoom.takeIf { it > 0f }
+
+    fun setLastMapZoom(zoom: Float) {
+        if (zoom.isFinite() && zoom > 0f) settingsManager.lastMapZoom = zoom
     }
 
     var satelliteCount: String

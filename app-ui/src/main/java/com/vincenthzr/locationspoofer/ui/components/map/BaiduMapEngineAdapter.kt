@@ -16,6 +16,25 @@ import com.vincenthzr.locationspoofer.ui.components.AppMapController
 import com.vincenthzr.locationspoofer.ui.components.AppMapMarker
 import com.vincenthzr.locationspoofer.ui.components.MarkerType
 
+// 百度 SDK 仅在用户真正创建百度地图时初始化，避免默认 OSM 路径承担冷启动成本。
+private val baiduInitLock = Any()
+
+@Volatile
+private var baiduInitialized = false
+
+private fun ensureBaiduInitialized(context: Context) {
+    if (baiduInitialized) return
+    synchronized(baiduInitLock) {
+        if (baiduInitialized) return
+        try {
+            com.baidu.mapapi.SDKInitializer.initialize(context.applicationContext)
+        } catch (e: Throwable) {
+            e.printStackTrace()
+        }
+        baiduInitialized = true
+    }
+}
+
 class BaiduMapControllerImpl(
     private val map: BaiduMap,
     private val mapView: TextureMapView,
@@ -190,11 +209,20 @@ class BaiduMapControllerImpl(
         get() = map.mapStatus?.target?.latitude
     override val cameraTargetLng: Double?
         get() = map.mapStatus?.target?.longitude
+    override val cameraZoom: Double? get() = map.mapStatus?.zoom?.toDouble()
 
     private var cameraFinishListener: ((Double, Double) -> Unit)? = null
     private var cameraMoveListener: ((Double, Double) -> Unit)? = null
+    private var mapClickListener: ((Double, Double) -> Unit)? = null
+    private var pickMarker: Any? = null
 
     init {
+        map.setOnMapClickListener(object : BaiduMap.OnMapClickListener {
+            override fun onMapClick(latLng: LatLng?) {
+                latLng?.let { mapClickListener?.invoke(it.latitude, it.longitude) }
+            }
+            override fun onMapPoiClick(p0: com.baidu.mapapi.map.MapPoi?) {}
+        })
         map.setOnMapStatusChangeListener(object :
             BaiduMap.OnMapStatusChangeListener {
             private var lastReason: Int = 0
@@ -227,6 +255,23 @@ class BaiduMapControllerImpl(
 
     override fun setOnCameraMoveListener(onMove: (lat: Double, lng: Double) -> Unit) {
         cameraMoveListener = onMove
+    }
+    override fun setOnMapClickListener(onClick: (lat: Double, lng: Double) -> Unit) {
+        mapClickListener = onClick
+    }
+
+    override fun setPickMarker(lat: Double?, lng: Double?) {
+        runCatching { (pickMarker as? com.baidu.mapapi.map.Marker)?.remove() }
+        pickMarker = null
+        if (lat == null || lng == null) return
+        runCatching {
+            val bitmap = GaodeMarkerHelper.getMarkerBitmap(context, "", MarkerType.DEFAULT)
+            val descriptor = com.baidu.mapapi.map.BitmapDescriptorFactory.fromBitmap(bitmap)
+            pickMarker = map.addOverlay(
+                com.baidu.mapapi.map.MarkerOptions().position(LatLng(lat, lng))
+                    .icon(descriptor).anchor(0.5f, 0.9f)
+            )
+        }
     }
 
     override fun disableUiControls() {
@@ -261,9 +306,11 @@ fun BaiduMapViewContainer(
     isDark: Boolean,
     modifier: Modifier,
     onMapReady: (AppMapController) -> Unit,
-    onControllerCreated: (AppMapController) -> Unit
+    onControllerCreated: (AppMapController) -> Unit,
+    onMapLoaded: () -> Unit = {}
 ) {
     val baiduMapView = remember {
+        ensureBaiduInitialized(context)
         TextureMapView(context)
     }
 
@@ -296,6 +343,7 @@ fun BaiduMapViewContainer(
                     onControllerCreated(controller)
                     controller.setDarkMode(isDark, context)
                     onMapReady(controller)
+                    onMapLoaded()
                 }
             }
         },

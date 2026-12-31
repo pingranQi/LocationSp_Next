@@ -2,6 +2,8 @@
 <resources>
     <string name="spoofing_service_title">محاكي الموقع</string>
     <string name="spoofing_service_content">محاكاة الموقع: %1$s, %2$s</string>
+    <string name="spoofing_service_content_route">محاكاة المسار: %1$s, %2$s · %3$s كم/س</string>
+    <string name="spoofing_service_content_paused">متوقف مؤقتاً: %1$s, %2$s</string>
     <string name="spoofing_service_channel_name">خدمة محاكي الموقع</string>
     <string name="spoofing_bg_notification_title">إشعار الحفاظ على تشغيل محاكاة الموقع في الخلفية</string>
 </resources>
