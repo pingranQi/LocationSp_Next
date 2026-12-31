@@ -405,6 +405,7 @@ internal fun MainViewModel.collectExportCounts(onResult: (ImportExportCounts) ->
                 savedRoutes = locationRepository.getAllSavedRoutesList().size,
                 appCoordinateSystems = settingsRepository.getAppCoordinateSystems().size,
                 settings = 1,
+                gaitTemplate = if (settingsRepository.gaitTemplate.isNotEmpty()) 1 else 0,
                 apiKeys = listOf(
                     settingsRepository.getAmapApiKey(),
                     settingsRepository.getBaiduApiKey(),
@@ -445,7 +446,26 @@ internal fun MainViewModel.exportEnvironmentData(
                     altitudeVariationM = settingsRepository.altitudeVariationM,
                     satelliteCount = settingsRepository.satelliteCount,
                     mapType = settingsRepository.getMapType(),
-                    mapEngine = settingsRepository.getMapEngine()
+                    mapEngine = settingsRepository.getMapEngine(),
+                    mapPickMode = settingsRepository.mapPickMode.name,
+                    keepLastMapPosition = settingsRepository.keepLastMapPosition,
+                    customTileUrl = settingsRepository.customTileUrl,
+                    customSearchUrl = settingsRepository.customSearchUrl,
+                    routeRunMode = settingsRepository.routeRunMode,
+                    routeSimMode = settingsRepository.routeSimMode,
+                    routeCustomSpeedMs = settingsRepository.routeCustomSpeedMs,
+                    realismLevel = settingsRepository.realismLevel,
+                    speedFluctuationPct = settingsRepository.speedFluctuationPct,
+                    paceVariationSec = settingsRepository.paceVariationSec,
+                    fatigueLevel = settingsRepository.fatigueLevel,
+                    fatigueStartKm = settingsRepository.fatigueStartKm,
+                    firstKmBiasSec = settingsRepository.firstKmBiasSec
+                )
+            } else null
+            val gait = if (selection.gaitTemplate) {
+                com.vincenthzr.locationspoofer.data.db.ExportedGait(
+                    gaitTemplate = settingsRepository.gaitTemplate,
+                    useGaitTemplate = settingsRepository.useGaitTemplate
                 )
             } else null
             val apiKeys = if (selection.apiKeys) {
@@ -459,7 +479,7 @@ internal fun MainViewModel.exportEnvironmentData(
             } else null
 
             val dataPackage = com.vincenthzr.locationspoofer.data.db.LocationSpooferDataPackage(
-                version = 4,
+                version = 5,
                 exportTimestamp = System.currentTimeMillis(),
                 appVersion = "2.0.0",
                 locations = locations,
@@ -468,6 +488,7 @@ internal fun MainViewModel.exportEnvironmentData(
                 savedRoutes = savedRoutes,
                 appCoordinateSystems = appCoordinateSystems,
                 settings = settings,
+                gait = gait,
                 apiKeys = apiKeys
             )
 
@@ -555,7 +576,7 @@ private fun MainViewModel.parseImportPackageInternal(
     val pkgHasContent = pkg != null && (
             pkg.locations.isNotEmpty() || pkg.collectionRoutes.isNotEmpty() || pkg.savedLocations.isNotEmpty() ||
                     pkg.savedRoutes.isNotEmpty() || pkg.appCoordinateSystems.isNotEmpty() ||
-                    pkg.settings != null || pkg.apiKeys != null
+                    pkg.settings != null || pkg.gait != null || pkg.apiKeys != null
             )
     if (pkgHasContent) return pkg
 
@@ -632,6 +653,33 @@ internal fun MainViewModel.applyImportPackage(
                     if (s.satelliteCount.isNotBlank()) settingsRepository.satelliteCount = s.satelliteCount
                     if (s.mapType.isNotBlank()) settingsRepository.setMapType(s.mapType)
                     if (s.mapEngine.isNotBlank()) settingsRepository.setMapEngine(s.mapEngine)
+
+                    s.mapPickMode?.let {
+                        settingsRepository.mapPickMode = com.vincenthzr.locationspoofer.data.model.MapPickMode.fromName(it)
+                    }
+                    s.keepLastMapPosition?.let { settingsRepository.keepLastMapPosition = it }
+                    s.customTileUrl?.let { settingsRepository.customTileUrl = it }
+                    s.customSearchUrl?.let { settingsRepository.customSearchUrl = it }
+                    s.routeRunMode?.let { settingsRepository.routeRunMode = it }
+                    s.routeSimMode?.let { settingsRepository.routeSimMode = it }
+                    s.routeCustomSpeedMs?.let { settingsRepository.routeCustomSpeedMs = it }
+                    s.realismLevel?.let { settingsRepository.realismLevel = it }
+                    s.speedFluctuationPct?.let { settingsRepository.speedFluctuationPct = it }
+                    s.paceVariationSec?.let { settingsRepository.paceVariationSec = it }
+                    s.fatigueLevel?.let { settingsRepository.fatigueLevel = it }
+                    s.fatigueStartKm?.let { raw ->
+                        val km = raw.trim().toDoubleOrNull()
+                        if (km != null && km.isFinite() && km in 0.0..1000.0) {
+                            settingsRepository.fatigueStartKm = String.format(java.util.Locale.US, "%.1f", km)
+                        }
+                    }
+                    s.firstKmBiasSec?.let { settingsRepository.firstKmBiasSec = it }
+                }
+            }
+            if (selection.gaitTemplate) {
+                pkg.gait?.let { g ->
+                    if (g.gaitTemplate.isNotEmpty()) settingsRepository.gaitTemplate = g.gaitTemplate
+                    settingsRepository.useGaitTemplate = g.useGaitTemplate
                 }
             }
             if (selection.apiKeys) {
