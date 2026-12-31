@@ -8,14 +8,31 @@ class SpoofingServiceControllerImpl : SpoofingServiceController {
     override val isRunning: Boolean
         get() = SpoofingService.isRunning
 
-    override fun startForeground(context: Context, lat: Double, lng: Double) {
+    override fun startForeground(context: Context, lat: Double, lng: Double, speedMs: Double, isRouteMode: Boolean, paused: Boolean) {
         context.startForegroundService(
             Intent(context, SpoofingService::class.java).apply {
                 action = SpoofingService.ACTION_START
                 putExtra(SpoofingService.EXTRA_LAT, lat)
                 putExtra(SpoofingService.EXTRA_LNG, lng)
+                putExtra(SpoofingService.EXTRA_SPEED_MS, speedMs)
+                putExtra(SpoofingService.EXTRA_ROUTE_MODE, isRouteMode)
+                putExtra(SpoofingService.EXTRA_PAUSED, paused)
             }
         )
+    }
+
+    override fun updateNotification(context: Context, lat: Double, lng: Double, speedMs: Double, isRouteMode: Boolean, paused: Boolean) {
+        if (!isRunning) return
+        runCatching {
+            context.startService(Intent(context, SpoofingService::class.java).apply {
+                action = SpoofingService.ACTION_UPDATE
+                putExtra(SpoofingService.EXTRA_LAT, lat)
+                putExtra(SpoofingService.EXTRA_LNG, lng)
+                putExtra(SpoofingService.EXTRA_SPEED_MS, speedMs)
+                putExtra(SpoofingService.EXTRA_ROUTE_MODE, isRouteMode)
+                putExtra(SpoofingService.EXTRA_PAUSED, paused)
+            })
+        }
     }
 
     override fun stop(context: Context) {
