@@ -461,6 +461,7 @@
     <string name="map_pick_mode_center">Center Pick</string>
     <string name="map_pick_mode_tap">Tap to Pick</string>
     <string name="map_pick_mode_hint">Center pick: drag the map, and the point at screen center is selected. Tap to pick: tap a location; dragging only pans the map.</string>
+    <string name="route_tap_pick_first">Tap the map to select a route point first</string>
     <string name="auto_match">Auto Match</string>
     <string name="local_collected_points_format">%d local collection points total</string>
     <string name="search_remark_coord_hint">Search remark, place, or coordinates...</string>
