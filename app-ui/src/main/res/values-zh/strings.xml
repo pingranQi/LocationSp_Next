@@ -761,4 +761,13 @@
     <string name="route_diag_no_elevation">此路线没有可用的海拔采样数据。</string>
     <string name="coordinate_input_datum">粘贴坐标系</string>
     <string name="done">完成</string>
+    <string name="theme_mode_title">深色模式</string>
+    <string name="theme_mode_desc">选择界面配色，可强制浅色以免深色地图看不清</string>
+    <string name="theme_mode_system">跟随系统</string>
+    <string name="theme_mode_system_desc">系统切换深浅色时本应用同步切换</string>
+    <string name="theme_mode_light">始终浅色</string>
+    <string name="theme_mode_light_desc">无论系统设置如何，界面与地图保持浅色</string>
+    <string name="theme_mode_dark">始终深色</string>
+    <string name="theme_mode_dark_desc">无论系统设置如何，界面与地图保持深色</string>
+    <string name="theme_mode_note">此项仅调整应用自身的界面配色与地图底图，不会改动系统设置，也不影响其他应用。</string>
 </resources>
