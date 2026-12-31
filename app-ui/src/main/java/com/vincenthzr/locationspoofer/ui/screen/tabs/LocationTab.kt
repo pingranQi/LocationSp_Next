@@ -82,6 +82,7 @@ import com.vincenthzr.locationspoofer.viewmodel.setAltitude
 import com.vincenthzr.locationspoofer.viewmodel.setAltitudeVariation
 import com.vincenthzr.locationspoofer.viewmodel.setMapEngine
 import com.vincenthzr.locationspoofer.viewmodel.setMapType
+import com.vincenthzr.locationspoofer.viewmodel.setMapPickMode
 import com.vincenthzr.locationspoofer.viewmodel.setSatelliteCount
 import com.vincenthzr.locationspoofer.viewmodel.setSearchMode
 import com.vincenthzr.locationspoofer.viewmodel.startSpoofing
@@ -616,6 +617,8 @@ fun LocationTab(
             onMapTypeSelected = viewModel::setMapType,
             currentMapEngine = uiState.mapEngine,
             onMapEngineSelected = viewModel::setMapEngine,
+            currentPickMode = uiState.mapPickMode,
+            onPickModeSelected = viewModel::setMapPickMode,
             onDismiss = { onIntent(SpoofingIntent.SetMapTypeDialogVisible(false)) }
         )
     }
