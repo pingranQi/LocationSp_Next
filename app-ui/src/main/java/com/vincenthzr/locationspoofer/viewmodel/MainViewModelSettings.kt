@@ -8,6 +8,7 @@ import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.RoutePoint
 import com.vincenthzr.locationspoofer.utils.RoutePointJsonCodec
 import com.vincenthzr.locationspoofer.utils.AltitudeModel
+import com.vincenthzr.locationspoofer.utils.AppThemeMode
 import com.vincenthzr.locationspoofer.data.model.RoutePlanStage
 import com.vincenthzr.locationspoofer.data.model.AppMapType
 import com.vincenthzr.locationspoofer.data.model.MapEngine
@@ -382,6 +383,12 @@ internal fun MainViewModel.selectLanguage(languageCode: String) {
     settingsRepository.setLanguage(languageCode)
     settingsRepository.setLanguageSet(true)
     _uiState.update { it.copy(isLanguageSet = true, currentLanguage = languageCode) }
+}
+
+internal fun MainViewModel.selectThemeMode(mode: String) {
+    val normalized = if (AppThemeMode.all().contains(mode)) mode else AppThemeMode.SYSTEM
+    settingsRepository.setThemeMode(normalized)
+    _uiState.update { it.copy(themeMode = normalized) }
 }
 
 fun MainViewModel.getSavedLanguage(): String = settingsRepository.getLanguage()
