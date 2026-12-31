@@ -150,6 +150,13 @@ class RoutePathTest {
     }
 
     @Test
+    fun initialBearingIsNotBlendedAsATurn() {
+        val path = RoutePath(listOf(a, b))
+        val position = path.positionAt(1.0, stopAtDestination = false, currentSpeedMps = 2.78)
+        assertEquals(90.0, position.bearing.toDouble(), 0.5)
+    }
+
+    @Test
     fun bearingTransitionAroundOutAndBackTurnIsGradual() {
         val path = RoutePath(listOf(a, b))
         val speed = 2.78
