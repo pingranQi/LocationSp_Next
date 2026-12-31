@@ -780,4 +780,13 @@ Error details: %s</string>
     <string name="section_api_desc">Developer credentials, share with care</string>
     <string name="category_gait_template">Gait template</string>
     <string name="category_gait_template_warning">Biometric walking data — omit when sharing</string>
+    <string name="app_icon_title">Launcher icon</string>
+    <string name="app_icon_desc">Choose the desktop icon contrast</string>
+    <string name="app_icon_light">White background</string>
+    <string name="app_icon_light_desc">Dark symbol for light home screens</string>
+    <string name="app_icon_dark">Black background</string>
+    <string name="app_icon_dark_desc">Light symbol for dark home screens</string>
+    <string name="app_icon_applied">Launcher icon updated</string>
+    <string name="app_icon_failed">The launcher did not accept the icon change</string>
+    <string name="app_icon_note">Changes affect the home screen and recent tasks. The notification and system app-info icons remain unchanged.</string>
 </resources>
