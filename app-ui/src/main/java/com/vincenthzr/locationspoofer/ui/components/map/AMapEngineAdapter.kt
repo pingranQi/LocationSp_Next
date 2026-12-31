@@ -145,7 +145,7 @@ class AMapControllerImpl(
 
     override val cameraTargetLat: Double? get() = map.cameraPosition?.target?.latitude
     override val cameraTargetLng: Double? get() = map.cameraPosition?.target?.longitude
-    override val cameraZoom: Float? get() = map.cameraPosition?.zoom
+    override val cameraZoom: Double? get() = map.cameraPosition?.zoom?.toDouble()
 
     private var cameraFinishListener: ((Double, Double) -> Unit)? = null
     private var cameraMoveListener: ((Double, Double) -> Unit)? = null
