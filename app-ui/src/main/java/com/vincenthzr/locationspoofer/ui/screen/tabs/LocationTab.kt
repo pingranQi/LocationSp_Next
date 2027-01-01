@@ -114,7 +114,7 @@ fun LocationTab(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val spoofingUiState by viewModel.spoofingUiState.collectAsState()
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.vincenthzr.locationspoofer.utils.AppThemeMode.resolveIsDark(uiState.themeMode, isSystemInDarkTheme())
     val coroutineScope = rememberCoroutineScope()
     val searchFocusRequester = remember { FocusRequester() }
     val isSearching = spoofingUiState.isSearchActive
