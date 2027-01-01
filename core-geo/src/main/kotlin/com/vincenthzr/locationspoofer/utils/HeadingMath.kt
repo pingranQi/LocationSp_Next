@@ -80,13 +80,16 @@ object HeadingMath {
     }
 
     /**
-     * 圆形平滑（低通滤波）：把方向速度与上一次的方向按比例混合，抑刺吼保驼监器的抖动。
+     * 圆形平滑（低通滤波）：把新方向与上一次的方向按比例混合，抑制传感器抖动。
      *
-     * @param alpha 新方向占比重，越小越平滑（径向差别时限制快速反应）
+     * @param alpha 新方向占比重（自动限制在 0..1），越小越平滑
      */
     fun smoothHeading(current: Double?, target: Double, alpha: Double): Double {
-        if (current == null) return target
-        val diff = ((target - current + 540.0) % 360.0) - 180.0
-        return ((current + diff * alpha) % 360.0 + 360.0) % 360.0
+        if (!target.isFinite()) return current?.takeIf { it.isFinite() } ?: 0.0
+        val normalizedTarget = (target % 360.0 + 360.0) % 360.0
+        if (current == null || !current.isFinite()) return normalizedTarget
+        val safeAlpha = if (alpha.isFinite()) alpha.coerceIn(0.0, 1.0) else 0.0
+        val diff = ((normalizedTarget - current + 540.0) % 360.0) - 180.0
+        return ((current + diff * safeAlpha) % 360.0 + 360.0) % 360.0
     }
 }
