@@ -791,4 +791,6 @@
     <string name="app_icon_applied">桌面图标已更新</string>
     <string name="app_icon_failed">系统桌面未接受图标切换</string>
     <string name="app_icon_note">此设置影响桌面与最近任务图标；通知栏和系统应用信息页图标保持不变。</string>
+    <string name="coordinate_copied_toast">已复制：%1$s</string>
+    <string name="copy_coordinate_short">复制坐标</string>
 </resources>
