@@ -54,7 +54,7 @@ fun CoordinateInputCard(
 
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 18.dp,
+        cornerRadius = 22.dp,
         insideMargin = PaddingValues(16.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
