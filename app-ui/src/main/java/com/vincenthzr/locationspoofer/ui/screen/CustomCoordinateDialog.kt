@@ -1,19 +1,47 @@
 package com.vincenthzr.locationspoofer.ui.screen
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.East
 import androidx.compose.material.icons.outlined.North
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
+import com.vincenthzr.locationspoofer.utils.CoordinateInputParser
+import java.util.Locale
 
 @Composable
 fun CustomCoordinateDialog(
@@ -23,141 +51,186 @@ fun CustomCoordinateDialog(
     onDismiss: () -> Unit,
     onConfirm: (String, String) -> Unit
 ) {
-    var lat by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf(
-            initialLat
-        )
-    }
-    var lng by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf(
-            initialLng
-        )
-    }
+    var lat by remember { mutableStateOf(initialLat) }
+    var lng by remember { mutableStateOf(initialLng) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val primary = AppColors.primary(isDark)
     val textSecondary = AppColors.textSecondary(isDark)
+    val currentContext = LocalContext.current
+    val currentConfiguration = LocalConfiguration.current
+    val clipboard = LocalClipboardManager.current
 
-    val currentContext = androidx.compose.ui.platform.LocalContext.current
-    val currentConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
+    val rangeErrorText = stringResource(R.string.coord_range_error)
+    val parseFailedText = stringResource(R.string.paste_parse_failed)
 
-    androidx.compose.material3.AlertDialog(
+    fun applyParsed(parsed: CoordinateInputParser.ParsedCoordinate) {
+        lat = String.format(Locale.US, "%.6f", parsed.latitude)
+        lng = String.format(Locale.US, "%.6f", parsed.longitude)
+        errorMessage = null
+    }
+
+    AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),
-        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
         title = {
-            androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.ui.platform.LocalContext provides currentContext,
-                androidx.compose.ui.platform.LocalConfiguration provides currentConfiguration
+            CompositionLocalProvider(
+                LocalContext provides currentContext,
+                LocalConfiguration provides currentConfiguration
             ) {
-                androidx.compose.material3.Text(
-                    androidx.compose.ui.res.stringResource(com.vincenthzr.locationspoofer.ui.R.string.custom_coordinate_title),
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                Text(
+                    stringResource(R.string.custom_coordinate_title),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 18.sp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         },
         text = {
-            androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.ui.platform.LocalContext provides currentContext,
-                androidx.compose.ui.platform.LocalConfiguration provides currentConfiguration
+            CompositionLocalProvider(
+                LocalContext provides currentContext,
+                LocalConfiguration provides currentConfiguration
             ) {
                 Column {
-                    androidx.compose.material3.Text(
-                        androidx.compose.ui.res.stringResource(com.vincenthzr.locationspoofer.ui.R.string.custom_coord_desc),
+                    Text(
+                        stringResource(R.string.custom_coord_desc),
                         color = textSecondary,
-                        fontSize = 14.sp
+                        fontSize = 13.5.sp
                     )
-                    Spacer(Modifier.height(16.dp))
-                    androidx.compose.material3.OutlinedTextField(
-                        value = lng,
-                        onValueChange = { lng = it },
-                        label = {
-                            androidx.compose.material3.Text(
-                                androidx.compose.ui.res.stringResource(
-                                    com.vincenthzr.locationspoofer.ui.R.string.longitude
-                                )
-                            )
+                    Spacer(Modifier.height(6.dp))
+                    TextButton(
+                        onClick = {
+                            val clipText = clipboard.getText()?.text.orEmpty()
+                            val parsed = CoordinateInputParser.parse(clipText)
+                            if (parsed != null) {
+                                applyParsed(parsed)
+                            } else {
+                                errorMessage = parseFailedText
+                            }
                         },
-                        placeholder = {
-                            androidx.compose.material3.Text(
-                                androidx.compose.ui.res.stringResource(
-                                    com.vincenthzr.locationspoofer.ui.R.string.coordinate_hint
-                                ), color = textSecondary
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                    ) {
+                        Row {
+                            Icon(
+                                Icons.Outlined.ContentPaste,
+                                contentDescription = null,
+                                tint = primary,
+                                modifier = Modifier.size(16.dp)
                             )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.paste_and_parse_coord),
+                                color = primary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = lng,
+                        onValueChange = { input ->
+                            val parsed = CoordinateInputParser.parse(input)
+                            if (parsed != null && (input.contains(',') || input.contains('，') || input.contains('°') || input.contains("http") || input.startsWith("geo:", true))) {
+                                applyParsed(parsed)
+                            } else {
+                                lng = input
+                                errorMessage = null
+                            }
+                        },
+                        label = { Text(stringResource(R.string.longitude)) },
+                        placeholder = {
+                            Text(stringResource(R.string.coordinate_hint), color = textSecondary)
                         },
                         leadingIcon = {
-                            androidx.compose.material3.Icon(
-                                androidx.compose.material.icons.Icons.Outlined.East,
+                            Icon(
+                                Icons.Outlined.East,
                                 null,
                                 tint = textSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         },
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
-                        ),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         colors = coordinateFieldColors()
                     )
                     Spacer(Modifier.height(8.dp))
-                    androidx.compose.material3.OutlinedTextField(
+                    OutlinedTextField(
                         value = lat,
-                        onValueChange = { lat = it },
-                        label = {
-                            androidx.compose.material3.Text(
-                                androidx.compose.ui.res.stringResource(
-                                    com.vincenthzr.locationspoofer.ui.R.string.latitude
-                                )
-                            )
+                        onValueChange = { input ->
+                            val parsed = CoordinateInputParser.parse(input)
+                            if (parsed != null && (input.contains(',') || input.contains('，') || input.contains('°') || input.contains("http") || input.startsWith("geo:", true))) {
+                                applyParsed(parsed)
+                            } else {
+                                lat = input
+                                errorMessage = null
+                            }
                         },
+                        label = { Text(stringResource(R.string.latitude)) },
                         placeholder = {
-                            androidx.compose.material3.Text(
-                                androidx.compose.ui.res.stringResource(
-                                    com.vincenthzr.locationspoofer.ui.R.string.coordinate_hint
-                                ), color = textSecondary
-                            )
+                            Text(stringResource(R.string.coordinate_hint), color = textSecondary)
                         },
                         leadingIcon = {
-                            androidx.compose.material3.Icon(
-                                androidx.compose.material.icons.Icons.Outlined.North,
+                            Icon(
+                                Icons.Outlined.North,
                                 null,
                                 tint = textSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         },
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
-                        ),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         colors = coordinateFieldColors()
                     )
+                    if (!errorMessage.isNullOrBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = errorMessage!!,
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 12.sp
+                        )
+                    }
                 }
             }
         },
         confirmButton = {
-            androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.ui.platform.LocalContext provides currentContext,
-                androidx.compose.ui.platform.LocalConfiguration provides currentConfiguration
+            CompositionLocalProvider(
+                LocalContext provides currentContext,
+                LocalConfiguration provides currentConfiguration
             ) {
-                androidx.compose.material3.TextButton(onClick = { onConfirm(lat, lng) }) {
-                    androidx.compose.material3.Text(
-                        androidx.compose.ui.res.stringResource(com.vincenthzr.locationspoofer.ui.R.string.confirm),
-                        color = AccentBlue
+                TextButton(
+                    onClick = {
+                        val parsedLat = lat.trim().toDoubleOrNull()
+                        val parsedLng = lng.trim().toDoubleOrNull()
+                        if (parsedLat == null || parsedLng == null ||
+                            !parsedLat.isFinite() || !parsedLng.isFinite() ||
+                            parsedLat !in -90.0..90.0 || parsedLng !in -180.0..180.0
+                        ) {
+                            errorMessage = rangeErrorText
+                        } else {
+                            onConfirm(lat.trim(), lng.trim())
+                        }
+                    }
+                ) {
+                    Text(
+                        stringResource(R.string.confirm),
+                        color = primary,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
         },
         dismissButton = {
-            androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.ui.platform.LocalContext provides currentContext,
-                androidx.compose.ui.platform.LocalConfiguration provides currentConfiguration
+            CompositionLocalProvider(
+                LocalContext provides currentContext,
+                LocalConfiguration provides currentConfiguration
             ) {
-                androidx.compose.material3.TextButton(onClick = onDismiss) {
-                    androidx.compose.material3.Text(
-                        androidx.compose.ui.res.stringResource(com.vincenthzr.locationspoofer.ui.R.string.cancel),
-                        color = textSecondary
-                    )
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.cancel), color = textSecondary)
                 }
             }
         }
@@ -167,18 +240,18 @@ fun CustomCoordinateDialog(
 @Composable
 fun LocalizedDialog(
     onDismissRequest: () -> Unit,
-    properties: androidx.compose.ui.window.DialogProperties = androidx.compose.ui.window.DialogProperties(),
+    properties: DialogProperties = DialogProperties(),
     content: @Composable () -> Unit
 ) {
-    val currentContext = androidx.compose.ui.platform.LocalContext.current
-    val currentConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
-    androidx.compose.ui.window.Dialog(
+    val currentContext = LocalContext.current
+    val currentConfiguration = LocalConfiguration.current
+    Dialog(
         onDismissRequest = onDismissRequest,
         properties = properties
     ) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.ui.platform.LocalContext provides currentContext,
-            androidx.compose.ui.platform.LocalConfiguration provides currentConfiguration
+        CompositionLocalProvider(
+            LocalContext provides currentContext,
+            LocalConfiguration provides currentConfiguration
         ) {
             content()
         }
