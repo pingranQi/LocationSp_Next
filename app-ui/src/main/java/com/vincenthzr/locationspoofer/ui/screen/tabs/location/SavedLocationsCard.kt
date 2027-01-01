@@ -1,36 +1,50 @@
 package com.vincenthzr.locationspoofer.ui.screen.tabs.location
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import android.widget.Toast
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import com.vincenthzr.locationspoofer.utils.CoordinateFormatter
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Place
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.SavedLocation
-import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
-import com.vincenthzr.locationspoofer.ui.theme.AccentOrange
+import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
-import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
+import com.vincenthzr.locationspoofer.ui.theme.HybridGroupCard
+import com.vincenthzr.locationspoofer.ui.theme.HybridInsetDivider
+import com.vincenthzr.locationspoofer.ui.theme.hybridClickable
 import java.util.Locale
-import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 
 // 动态可滑动高度的收藏地点卡片（支持无限数量坐标平滑滚动，并支持抽拉下沉）
 @Composable
@@ -45,101 +59,64 @@ fun SavedLocationsCard(
     onOpenManageDialog: () -> Unit,
     dragGestureModifier: Modifier = Modifier
 ) {
+    val primary = AppColors.primary(isDark)
     val textSecondary = AppColors.textSecondary(isDark)
 
-    MiuixCard(
-        modifier = modifier.fillMaxWidth(),
-        cornerRadius = 20.dp,
-        insideMargin = PaddingValues(14.dp)
+    HybridGroupCard(
+        isDark = isDark,
+        modifier = modifier,
+        cornerRadius = 22.dp
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             // 卡片头部（支持拖拽展开/折叠）
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(dragGestureModifier),
+                    .then(dragGestureModifier)
+                    .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(AccentOrange.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Rounded.Star,
-                        contentDescription = null,
-                        tint = AccentOrange,
-                        modifier = Modifier.size(17.dp)
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.saved_locations_card_title),
-                    fontSize = 14.5.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.width(6.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f)
-                        )
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "${savedLocations.size}",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    )
-                }
-
+                Text(
+                    text = "${savedLocations.size}",
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = textSecondary
+                )
                 Spacer(Modifier.weight(1f))
-
                 if (savedLocations.isNotEmpty()) {
                     TextButton(
                         onClick = onOpenManageDialog,
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.saved_locations),
-                            fontSize = 12.sp,
-                            color = AccentBlue,
+                            fontSize = 12.5.sp,
+                            color = primary,
                             fontWeight = FontWeight.Medium
                         )
                     }
                 }
-
-                IconButton(
-                    onClick = onToggleExpand,
-                    modifier = Modifier.size(28.dp)
-                ) {
+                IconButton(onClick = onToggleExpand, modifier = Modifier.size(32.dp)) {
                     Icon(
                         if (panelState == LocationPanelState.EXPANDED) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowUp,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        tint = textSecondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
             }
 
-            // 卡片主体内容（海量坐标平滑滚动，限制最大高度避免溢出屏幕）
+            // 卡片主体内容
             if (savedLocations.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            if (isDark) Color.White.copy(alpha = 0.03f) else Color.Black.copy(alpha = 0.02f)
-                        )
-                        .padding(vertical = 14.dp, horizontal = 12.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 18.dp)
                         .then(dragGestureModifier),
                     contentAlignment = Alignment.Center
                 ) {
@@ -150,33 +127,34 @@ fun SavedLocationsCard(
                         Icon(
                             Icons.Rounded.StarOutline,
                             contentDescription = null,
-                            tint = textSecondary.copy(alpha = 0.4f),
+                            tint = textSecondary.copy(alpha = 0.5f),
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = stringResource(R.string.no_saved_locations_card_hint),
-                            fontSize = 12.sp,
-                            color = textSecondary.copy(alpha = 0.7f)
+                            style = MaterialTheme.typography.bodySmall,
+                            color = textSecondary
                         )
                     }
                 }
             } else {
+                HybridInsetDivider(isDark = isDark, startIndent = 16.dp, endIndent = 16.dp)
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 260.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 264.dp)
                 ) {
-                    items(
+                    itemsIndexed(
                         items = savedLocations,
-                        key = { "${it.name}_${it.lat}_${it.lng}" }
-                    ) { loc ->
+                        key = { _, it -> "${it.name}_${it.lat}_${it.lng}" }
+                    ) { index, loc ->
                         SavedLocationItemRow(
                             location = loc,
                             isDark = isDark,
                             onSelect = { onSelect(loc) },
                             onDelete = { onDelete(loc) }
                         )
+                        if (index < savedLocations.lastIndex) {
+                            HybridInsetDivider(isDark = isDark, startIndent = 48.dp, endIndent = 16.dp)
+                        }
                     }
                 }
             }
@@ -191,59 +169,67 @@ fun SavedLocationItemRow(
     onSelect: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val primary = AppColors.primary(isDark)
+    val textSecondary = AppColors.textSecondary(isDark)
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(
-                if (isDark) Color.White.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.03f)
-            )
-            .noRippleClickable(onClick = onSelect)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .hybridClickable(isDark = isDark, onClick = onSelect)
+            .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(AccentBlue.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Rounded.Place,
-                contentDescription = null,
-                tint = AccentBlue,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-
-        Spacer(Modifier.width(10.dp))
-
+        Icon(
+            Icons.Rounded.Place,
+            contentDescription = null,
+            tint = primary.copy(alpha = 0.85f),
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = location.name,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = "${String.format(Locale.US, "%.5f", location.lat)}, ${String.format(Locale.US, "%.5f", location.lng)}",
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFeatureSettings = "tnum",
+                    fontWeight = FontWeight.Normal
+                ),
+                color = textSecondary
             )
         }
-
         IconButton(
-            onClick = onDelete,
-            modifier = Modifier.size(28.dp)
+            onClick = {
+                val formatted = CoordinateFormatter.toDecimal(location.lat, location.lng, 6)
+                clipboard.setText(AnnotatedString(formatted))
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.coordinate_copied_toast, formatted),
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            modifier = Modifier.size(32.dp)
         ) {
+            Icon(
+                Icons.Rounded.ContentCopy,
+                contentDescription = stringResource(R.string.copy_coordinate_short),
+                tint = textSecondary.copy(alpha = 0.7f),
+                modifier = Modifier.size(16.dp)
+            )
+        }
+        IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
             Icon(
                 Icons.Rounded.DeleteOutline,
                 contentDescription = stringResource(R.string.delete_saved_location_short),
-                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.65f),
-                modifier = Modifier.size(16.dp)
+                tint = textSecondary.copy(alpha = 0.7f),
+                modifier = Modifier.size(17.dp)
             )
         }
     }
