@@ -87,7 +87,7 @@ object GpxCodec {
             require(total <= MAX_POINTS) { "GPX document contains more than $MAX_POINTS points" }
 
             val elevationText = element.directChild("ele")?.textContent?.trim()?.takeIf(String::isNotEmpty)
-            val elevation = elevationText?.toDoubleOrNull()
+            val elevation = elevationText?.toDoubleOrNull()?.takeIf { it.isFinite() }
             require(elevationText == null || elevation != null && elevation.isFinite()) { "Elevation is invalid" }
             val timeText = element.directChild("time")?.textContent?.trim()?.takeIf(String::isNotEmpty)
             val time = timeText?.let {
