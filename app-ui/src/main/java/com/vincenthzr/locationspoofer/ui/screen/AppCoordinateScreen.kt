@@ -119,7 +119,6 @@ fun AppCoordinateScreen(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
                         .clip(CircleShape)
                         .background(if (isDark) Color(0xFF18191C) else Color.White)
                         .border(
