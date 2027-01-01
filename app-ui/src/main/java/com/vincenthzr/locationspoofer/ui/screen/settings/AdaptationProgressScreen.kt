@@ -88,7 +88,7 @@ fun AdaptationProgressScreen(
             ) {
                 MiuixCard(
                     modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 18.dp,
+                    cornerRadius = 22.dp,
                     insideMargin = PaddingValues(16.dp)
                 ) {
                     // 页面标题已经是"适配进度"，去掉文档自己的一级标题
@@ -112,7 +112,7 @@ fun DeviceAdaptationCard(markdown: String) {
 
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 18.dp,
+        cornerRadius = 22.dp,
         insideMargin = PaddingValues(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
