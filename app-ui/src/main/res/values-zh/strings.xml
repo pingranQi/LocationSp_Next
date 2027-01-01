@@ -793,4 +793,16 @@
     <string name="app_icon_note">此设置影响桌面与最近任务图标；通知栏和系统应用信息页图标保持不变。</string>
     <string name="coordinate_copied_toast">已复制：%1$s</string>
     <string name="copy_coordinate_short">复制坐标</string>
+
+    <string name="update_status_latest">已是最新版本</string>
+    <string name="coord_range_error">纬度范围必须为 -90 至 90，经度范围必须为 -180 至 180。</string>
+    <string name="paste_parse_failed">无法解析剪贴板中的坐标。</string>
+    <string name="paste_and_parse_coord">粘贴并解析坐标</string>
+    <string name="features_group_env">环境数据</string>
+    <string name="features_group_simulation">定位与轨迹</string>
+    <string name="features_group_backup">备份与迁移</string>
+    <string name="settings_group_appearance">显示与地图</string>
+    <string name="settings_group_simulation">模拟与环境</string>
+    <string name="settings_group_system">系统与诊断</string>
+
 </resources>
