@@ -603,4 +603,6 @@
     <string name="app_icon_applied">تم تحديث الأيقونة</string>
     <string name="app_icon_failed">لم يقبل المشغّل تغيير الأيقونة</string>
     <string name="app_icon_note">يؤثر التغيير في الشاشة الرئيسية والتطبيقات الأخيرة فقط؛ تبقى أيقونة الإشعار ومعلومات التطبيق كما هي.</string>
+    <string name="coordinate_copied_toast">تم النسخ: %1$s</string>
+    <string name="copy_coordinate_short">نسخ الإحداثيات</string>
 </resources>
