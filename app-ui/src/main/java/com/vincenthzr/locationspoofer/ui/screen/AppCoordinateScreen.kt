@@ -67,7 +67,7 @@ fun AppCoordinateScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(CoordinateFilterTab.All) }
     var selectedApp by remember { mutableStateOf<AppInfoItem?>(null) }
-    val isDark = isSystemInDarkTheme()
+    val isDark = com.vincenthzr.locationspoofer.utils.AppThemeMode.resolveIsDark(uiState.themeMode, isSystemInDarkTheme())
 
     BackHandler(onBack = onBack)
 
@@ -121,11 +121,11 @@ fun AppCoordinateScreen(
                         .size(44.dp)
                         .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
                         .clip(CircleShape)
-                        .background(if (isDark) Color(0xFF22272E) else Color.White)
+                        .background(if (isDark) Color(0xFF18191C) else Color.White)
                         .border(
-                            width = 1.dp,
-                            color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(
-                                0xFFE5E8EC
+                            width = 0.5.dp,
+                            color = if (isDark) Color.White.copy(alpha = 0.09f) else Color(
+                                0x0F000000
                             ),
                             shape = CircleShape
                         )
@@ -168,7 +168,7 @@ fun AppCoordinateScreen(
                         .fillMaxWidth()
                         .height(44.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(if (isDark) Color(0xFF22272E) else Color.White)
+                        .background(if (isDark) Color(0xFF18191C) else Color.White)
                         .border(
                             width = 0.8.dp,
                             color = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(
@@ -383,7 +383,7 @@ private fun AppItemCard(
         modifier = Modifier
             .fillMaxWidth()
             .noRippleClickable(onClick = onClick),
-        cornerRadius = 16.dp,
+        cornerRadius = 20.dp,
         insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Row(
