@@ -791,4 +791,6 @@ Error details: %s</string>
     <string name="app_icon_applied">Launcher icon updated</string>
     <string name="app_icon_failed">The launcher did not accept the icon change</string>
     <string name="app_icon_note">Changes affect the home screen and recent tasks. The notification and system app-info icons remain unchanged.</string>
+    <string name="coordinate_copied_toast">Copied: %1$s</string>
+    <string name="copy_coordinate_short">Copy coordinate</string>
 </resources>
