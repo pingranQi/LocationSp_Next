@@ -18,6 +18,7 @@
             <intent-filter>
                 <action android:name="com.vincenthzr.locationspoofer.START" />
                 <action android:name="com.vincenthzr.locationspoofer.STOP" />
+            <action android:name="com.vincenthzr.locationspoofer.TOGGLE" />
             </intent-filter>
         </receiver>
         <receiver

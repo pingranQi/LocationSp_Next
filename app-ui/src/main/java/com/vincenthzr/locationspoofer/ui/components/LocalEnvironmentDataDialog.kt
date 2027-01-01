@@ -374,7 +374,7 @@ private fun LocalDataItem(
         modifier = Modifier
             .fillMaxWidth()
             .noRippleClickable(onClick = onClick),
-        cornerRadius = 16.dp,
+        cornerRadius = 20.dp,
         insideMargin = PaddingValues(14.dp)
     ) {
         Row(

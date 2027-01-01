@@ -180,13 +180,13 @@ fun AndroidFloatingBottomBar(
 ) {
     val isInDark = isSystemInDarkTheme()
     val pillShape = remember { CircleShape }
-    val accentColor = AccentBlue
+    val accentColor = MaterialTheme.colorScheme.primary
     val surfaceContainer = MaterialTheme.colorScheme.surface
 
     val containerColor = if (isBlurEnabled && backdrop != null) {
-        if (isInDark) Color(0xFF151515).copy(alpha = 0.52f) else Color.White.copy(alpha = 0.58f)
+        if (isInDark) Color(0xFF18191C).copy(alpha = 0.62f) else Color.White.copy(alpha = 0.72f)
     } else {
-        if (isInDark) Color(0xFF1E1E1E) else surfaceContainer
+        if (isInDark) Color(0xFF18191C) else surfaceContainer
     }
 
     val tabsBackdrop = rememberLayerBackdrop()

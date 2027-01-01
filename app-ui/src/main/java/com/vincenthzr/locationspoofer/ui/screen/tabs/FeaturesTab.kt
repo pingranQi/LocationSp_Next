@@ -5,41 +5,47 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.FolderShared
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Route
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.vincenthzr.locationspoofer.ui.BuildConfig
-import com.vincenthzr.locationspoofer.ui.R
 import com.vincenthzr.locationspoofer.data.model.AppState
-import com.vincenthzr.locationspoofer.ui.screen.AppCoordinateConfigCard
-import com.vincenthzr.locationspoofer.ui.screen.FooterLinks
-import com.vincenthzr.locationspoofer.ui.screen.ImportExportDataCard
-import com.vincenthzr.locationspoofer.ui.screen.ManageDataCard
-import com.vincenthzr.locationspoofer.ui.screen.ScannerMapCard
-import com.vincenthzr.locationspoofer.ui.screen.TrajectoryRecordCard
-import com.vincenthzr.locationspoofer.ui.screen.SystemHookAppsConfigCard
-import com.vincenthzr.locationspoofer.ui.components.ImportExportSelectionDialog
 import com.vincenthzr.locationspoofer.data.model.ImportExportCounts
 import com.vincenthzr.locationspoofer.data.model.ImportExportSelection
-import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
+import com.vincenthzr.locationspoofer.ui.BuildConfig
+import com.vincenthzr.locationspoofer.ui.R
+import com.vincenthzr.locationspoofer.ui.components.ImportExportSelectionDialog
+import com.vincenthzr.locationspoofer.ui.theme.AccentGreen
+import com.vincenthzr.locationspoofer.ui.theme.AccentOrange
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
+import com.vincenthzr.locationspoofer.ui.theme.HybridGroupCard
+import com.vincenthzr.locationspoofer.ui.theme.HybridInsetDivider
+import com.vincenthzr.locationspoofer.ui.theme.HybridLargeHeader
+import com.vincenthzr.locationspoofer.ui.theme.HybridListRow
+import com.vincenthzr.locationspoofer.ui.theme.HybridSectionHeader
+import com.vincenthzr.locationspoofer.utils.AppThemeMode
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
 import com.vincenthzr.locationspoofer.viewmodel.applyImportPackage
 import com.vincenthzr.locationspoofer.viewmodel.collectExportCounts
@@ -57,7 +63,8 @@ fun FeaturesTab(
     onNavigateToSystemHookApps: () -> Unit,
     onNavigateToTrajectory: () -> Unit
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = AppThemeMode.resolveIsDark(uiState.themeMode, isSystemInDarkTheme())
+    val primaryAccent = AppColors.primary(isDark)
     val context = LocalContext.current
 
     // 导出：先让用户选内容，再拉起系统选择器（SAF 必须在拉起前就知道要写什么）
@@ -145,106 +152,144 @@ fun FeaturesTab(
             .fillMaxSize()
             .background(AppColors.background(isDark))
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .statusBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(bottom = tabBarHeight + 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                HybridLargeHeader(
+                    title = stringResource(R.string.features_tab_title),
+                    subtitle = stringResource(R.string.features_tab_desc),
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(AccentBlue.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Extension, null, tint = AccentBlue)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = stringResource(R.string.features_tab_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = stringResource(R.string.features_tab_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
-                    )
-                }
+                        .statusBarsPadding()
+                        .padding(top = 6.dp, bottom = 2.dp)
+                )
             }
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(bottom = tabBarHeight + 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                // 1. 采集本地数据
-                item {
-                    ScannerMapCard(
-                        uiState = uiState,
-                        isDark = isDark,
-                        onClick = onNavigateToScanner
-                    )
-                }
-
-                // 2. 管理本地数据
-                item {
-                    ManageDataCard(
-                        isDark = isDark,
-                        onClick = onNavigateToManageData
-                    )
-                }
-
-                // 3. 配置应用坐标系
-                item {
-                    AppCoordinateConfigCard(
-                        isDark = isDark,
-                        onClick = onNavigateToCoordinate
-                    )
-                }
-
-                // 4. 系统级模拟（全局 / 指定应用），仅全局方案
-                if (BuildConfig.GLOBAL_SCHEME) {
-                    item {
-                        SystemHookAppsConfigCard(
-                            uiState = uiState,
+            // 分组一：环境数据
+            item {
+                Column {
+                    HybridSectionHeader(title = stringResource(R.string.features_group_env))
+                    HybridGroupCard(isDark = isDark) {
+                        val scanStatus = if (uiState.isContinuousScanning) {
+                            stringResource(
+                                R.string.scanning_reference_points,
+                                uiState.environmentRecordCount
+                            )
+                        } else {
+                            stringResource(R.string.view_heatmap_start_scan)
+                        }
+                        HybridListRow(
+                            title = stringResource(R.string.env_map_scan),
+                            subtitle = scanStatus,
+                            icon = Icons.Rounded.Map,
+                            iconTint = if (uiState.isContinuousScanning) AccentGreen else primaryAccent,
+                            useSoftIconBadge = true,
+                            statusDotColor = if (uiState.isContinuousScanning) AccentGreen else null,
                             isDark = isDark,
-                            onClick = onNavigateToSystemHookApps
+                            onClick = onNavigateToScanner
+                        )
+                        HybridInsetDivider(isDark = isDark, startIndent = 60.dp)
+                        HybridListRow(
+                            title = stringResource(R.string.title_manage_data),
+                            subtitle = stringResource(R.string.manage_collected_data_desc),
+                            icon = Icons.Rounded.FolderShared,
+                            iconTint = AccentOrange,
+                            useSoftIconBadge = true,
+                            isDark = isDark,
+                            onClick = onNavigateToManageData
                         )
                     }
                 }
+            }
 
-                // 5. 录制轨迹（真实 GPS，独立于普通路线）
-                item {
-                    TrajectoryRecordCard(
-                        isDark = isDark,
-                        isRecording = uiState.isTrajectoryRecording,
-                        onClick = onNavigateToTrajectory
-                    )
-                }
-
-                // 6. 导入与导出数据
-                item {
-                    ImportExportDataCard(
-                        isDark = isDark,
-                        onImportClick = {
-                            importLauncher.launch(arrayOf("application/json", "*/*"))
-                        },
-                        onExportClick = {
-                            // 先查各分类数量，弹出选择对话框；实际拉起 SAF 在对话框确认之后。
-                            // 文件名在那里再带上时间戳，保证每次导出都是新文件名：
-                            // 固定用 environment_data.json 时第二次导出必然撞名，而部分 ROM 的
-                            // DocumentsProvider 处理重名的方式是另建一个 xxx_1.json 空占位文件、
-                            // 却把返回的 Uri 指向原来那个旧文件，导致"旧备份被覆盖 + 多出 0B 空文件"（issue #57）。
-                            viewModel.collectExportCounts { counts -> exportCounts = counts }
+            // 分组二：定位与轨迹
+            item {
+                Column {
+                    HybridSectionHeader(title = stringResource(R.string.features_group_simulation))
+                    HybridGroupCard(isDark = isDark) {
+                        HybridListRow(
+                            title = stringResource(R.string.config_app_coordinate),
+                            subtitle = stringResource(R.string.config_app_coordinate_desc),
+                            icon = Icons.Rounded.Extension,
+                            iconTint = primaryAccent,
+                            useSoftIconBadge = true,
+                            isDark = isDark,
+                            onClick = onNavigateToCoordinate
+                        )
+                        if (BuildConfig.GLOBAL_SCHEME) {
+                            HybridInsetDivider(isDark = isDark, startIndent = 60.dp)
+                            val hookDesc = when {
+                                uiState.isSystemHookGlobalMode ->
+                                    stringResource(R.string.system_hook_global_mode_title)
+                                uiState.systemHookPackages.isNotEmpty() ->
+                                    stringResource(R.string.selected_count_format, uiState.systemHookPackages.size)
+                                else ->
+                                    stringResource(R.string.system_hook_apps_card_desc)
+                            }
+                            HybridListRow(
+                                title = stringResource(R.string.system_hook_apps_title),
+                                subtitle = hookDesc,
+                                subtitleColor = if (uiState.isSystemHookGlobalMode) primaryAccent else null,
+                                icon = Icons.Rounded.Shield,
+                                iconTint = if (uiState.isSystemHookGlobalMode) primaryAccent else AccentOrange,
+                                useSoftIconBadge = true,
+                                statusDotColor = if (uiState.isSystemHookGlobalMode) primaryAccent else null,
+                                isDark = isDark,
+                                onClick = onNavigateToSystemHookApps
+                            )
                         }
-                    )
+                        HybridInsetDivider(isDark = isDark, startIndent = 60.dp)
+                        HybridListRow(
+                            title = stringResource(R.string.trajectory_feature_title),
+                            subtitle = if (uiState.isTrajectoryRecording) {
+                                stringResource(R.string.trajectory_feature_recording)
+                            } else {
+                                stringResource(R.string.trajectory_feature_desc)
+                            },
+                            subtitleColor = if (uiState.isTrajectoryRecording) AccentGreen else null,
+                            icon = Icons.Rounded.Route,
+                            iconTint = if (uiState.isTrajectoryRecording) AccentGreen else primaryAccent,
+                            useSoftIconBadge = true,
+                            statusDotColor = if (uiState.isTrajectoryRecording) AccentGreen else null,
+                            isDark = isDark,
+                            onClick = onNavigateToTrajectory
+                        )
+                    }
+                }
+            }
+
+            // 分组三：备份与迁移
+            item {
+                Column {
+                    HybridSectionHeader(title = stringResource(R.string.features_group_backup))
+                    HybridGroupCard(isDark = isDark) {
+                        HybridListRow(
+                            title = stringResource(R.string.import_data),
+                            subtitle = stringResource(R.string.env_data_sharing_desc),
+                            icon = Icons.Rounded.Download,
+                            iconTint = primaryAccent,
+                            useSoftIconBadge = true,
+                            isDark = isDark,
+                            onClick = {
+                                importLauncher.launch(arrayOf("application/json", "*/*"))
+                            }
+                        )
+                        HybridInsetDivider(isDark = isDark, startIndent = 60.dp)
+                        HybridListRow(
+                            title = stringResource(R.string.export_data),
+                            icon = Icons.Rounded.Upload,
+                            iconTint = primaryAccent,
+                            useSoftIconBadge = true,
+                            isDark = isDark,
+                            onClick = {
+                                viewModel.collectExportCounts { counts -> exportCounts = counts }
+                            }
+                        )
+                    }
                 }
             }
         }

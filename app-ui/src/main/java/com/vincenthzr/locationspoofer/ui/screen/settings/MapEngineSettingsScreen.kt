@@ -25,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -86,13 +85,12 @@ fun MapEngineSettingsScreen(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
                         .clip(CircleShape)
-                        .background(if (isDark) Color(0xFF22272E) else Color.White)
+                        .background(if (isDark) Color(0xFF18191C) else Color.White)
                         .border(
-                            width = 1.dp,
-                            color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(
-                                0xFFE5E8EC
+                            width = 0.5.dp,
+                            color = if (isDark) Color.White.copy(alpha = 0.09f) else Color(
+                                0x0F000000
                             ),
                             shape = CircleShape
                         )
@@ -136,7 +134,7 @@ fun MapEngineSettingsScreen(
                 ) {
                     MiuixCard(
                         modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 18.dp,
+                        cornerRadius = 22.dp,
                         insideMargin = PaddingValues(16.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -346,7 +344,7 @@ fun MapEngineSettingsScreen(
 
                     MiuixCard(
                         modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 18.dp,
+                        cornerRadius = 22.dp,
                         insideMargin = PaddingValues(16.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

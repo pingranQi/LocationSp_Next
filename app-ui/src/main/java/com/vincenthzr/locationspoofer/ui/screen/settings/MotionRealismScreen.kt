@@ -21,7 +21,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
@@ -92,12 +91,13 @@ fun MotionRealismScreen(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
                         .clip(CircleShape)
-                        .background(if (isDark) Color(0xFF22272E) else Color.White)
+                        .background(if (isDark) Color(0xFF18191C) else Color.White)
                         .border(
-                            width = 1.dp,
-                            color = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFFE5E8EC),
+                            width = 0.5.dp,
+                            color = if (isDark) Color.White.copy(alpha = 0.09f) else Color(
+                                0x0F000000
+                            ),
                             shape = CircleShape
                         )
                         .noRippleClickable(onClick = onClose),
@@ -178,7 +178,7 @@ private fun CardHeader(icon: ImageVector, tint: Color, title: String, desc: Stri
 
 @Composable
 private fun RealismLevelCard(uiState: AppState, isDark: Boolean, onSelect: (Int) -> Unit) {
-    MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp, insideMargin = PaddingValues(16.dp)) {
+    MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp, insideMargin = PaddingValues(16.dp)) {
         CardHeader(
             Icons.Rounded.Shuffle,
             AccentBlue,
@@ -222,7 +222,7 @@ private fun RealismLevelCard(uiState: AppState, isDark: Boolean, onSelect: (Int)
 
 @Composable
 private fun GaitCard(viewModel: MainViewModel, uiState: AppState, isDark: Boolean) {
-    MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp, insideMargin = PaddingValues(16.dp)) {
+    MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp, insideMargin = PaddingValues(16.dp)) {
         CardHeader(
             Icons.AutoMirrored.Rounded.DirectionsWalk,
             AccentGreen,
@@ -357,7 +357,7 @@ private fun OptionCard(
     isDark: Boolean,
     onSelect: (Int) -> Unit
 ) {
-    MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp, insideMargin = PaddingValues(16.dp)) {
+    MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp, insideMargin = PaddingValues(16.dp)) {
         CardHeader(icon, tint, title, desc)
         Spacer(Modifier.height(14.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -390,7 +390,7 @@ private fun OptionCard(
 
 @Composable
 private fun PaceVariationCard(uiState: AppState, isDark: Boolean, onChange: (Int) -> Unit) {
-    MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp, insideMargin = PaddingValues(16.dp)) {
+    MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp, insideMargin = PaddingValues(16.dp)) {
         CardHeader(
             Icons.Rounded.Speed,
             AccentOrange,
@@ -454,7 +454,7 @@ private fun FirstKmBiasCard(uiState: AppState, isDark: Boolean, onSelect: (Int) 
 
 @Composable
 private fun FatigueStartCard(uiState: AppState, isDark: Boolean, onChange: (String) -> Unit) {
-    MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp, insideMargin = PaddingValues(16.dp)) {
+    MiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 22.dp, insideMargin = PaddingValues(16.dp)) {
         CardHeader(
             Icons.Rounded.Info,
             AccentBlue,

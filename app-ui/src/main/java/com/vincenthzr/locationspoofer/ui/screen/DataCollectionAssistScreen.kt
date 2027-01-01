@@ -121,7 +121,7 @@ fun DataCollectionAssistScreen(
             // 说明卡：视觉呼应 BlockingScreen，同时说明依然能帮忙采集数据
             MiuixCard(
                 modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 18.dp,
+                cornerRadius = 22.dp,
                 insideMargin = PaddingValues(16.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -167,7 +167,7 @@ fun DataCollectionAssistScreen(
             if (missingPermissions.isNotEmpty()) {
                 MiuixCard(
                     modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 18.dp,
+                    cornerRadius = 22.dp,
                     insideMargin = PaddingValues(16.dp)
                 ) {
                     Text(
@@ -209,7 +209,7 @@ fun DataCollectionAssistScreen(
             // 采集状态与操作卡
             MiuixCard(
                 modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 18.dp,
+                cornerRadius = 22.dp,
                 insideMargin = PaddingValues(16.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -300,7 +300,7 @@ fun DataCollectionAssistScreen(
             // 导出卡
             MiuixCard(
                 modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 18.dp,
+                cornerRadius = 22.dp,
                 insideMargin = PaddingValues(16.dp)
             ) {
                 if (uiState.environmentRecordCount > 0) {

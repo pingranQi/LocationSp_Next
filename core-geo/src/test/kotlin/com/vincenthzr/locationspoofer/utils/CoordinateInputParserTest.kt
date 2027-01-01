@@ -21,6 +21,41 @@ class CoordinateInputParserTest {
     }
 
     @Test
+    fun parsesLabeledChineseAndEnglishPairs() {
+        val zh = CoordinateInputParser.parse("纬度：39.9087，经度：116.3975")
+        assertEquals(39.9087, zh?.latitude ?: Double.NaN, 1e-9)
+        assertEquals(116.3975, zh?.longitude ?: Double.NaN, 1e-9)
+
+        val en = CoordinateInputParser.parse("lat: 35.6762, lng: 139.6503")
+        assertEquals(35.6762, en?.latitude ?: Double.NaN, 1e-9)
+        assertEquals(139.6503, en?.longitude ?: Double.NaN, 1e-9)
+    }
+
+    @Test
+    fun parsesCardinalDecimalCoordinates() {
+        val result = CoordinateInputParser.parse("33.8688°S, 151.2093°E")
+        assertEquals(-33.8688, result?.latitude ?: Double.NaN, 1e-9)
+        assertEquals(151.2093, result?.longitude ?: Double.NaN, 1e-9)
+    }
+
+    @Test
+    fun parsesDmsCoordinates() {
+        val result = CoordinateInputParser.parse("39°54'31.32\"N 116°23'51.00\"E")
+        assertEquals(39.9087, result?.latitude ?: Double.NaN, 1e-4)
+        assertEquals(116.3975, result?.longitude ?: Double.NaN, 1e-4)
+
+        val southWest = CoordinateInputParser.parse("33°52′07.7″S, 70°39′57.6″W")
+        assertEquals(-33.8688, southWest?.latitude ?: Double.NaN, 1e-4)
+        assertEquals(-70.6660, southWest?.longitude ?: Double.NaN, 1e-4)
+    }
+
+    @Test
+    fun rejectsOutOfRangeDms() {
+        assertNull(CoordinateInputParser.parse("39°60'10\"N 116°23'51\"E"))
+        assertNull(CoordinateInputParser.parse("39°54'61\"N 116°23'51\"E"))
+    }
+
+    @Test
     fun parsesGeoUriAndPrefersSearchCoordinate() {
         val result = CoordinateInputParser.parse("geo:0,0?q=22.5431%2C114.0579")
         assertEquals(22.5431, result?.latitude ?: Double.NaN, 1e-9)
@@ -34,6 +69,29 @@ class CoordinateInputParserTest {
         assertEquals(30.5728, result?.latitude ?: Double.NaN, 1e-9)
         assertEquals(104.0668, result?.longitude ?: Double.NaN, 1e-9)
         assertEquals(CoordinateInputParser.Source.URL_QUERY, result?.source)
+    }
+
+    @Test
+    fun parsesAmapPositionLngLatOrder() {
+        val result = CoordinateInputParser.parse("https://uri.amap.com/marker?position=116.3975,39.9087")
+        assertEquals(39.9087, result?.latitude ?: Double.NaN, 1e-9)
+        assertEquals(116.3975, result?.longitude ?: Double.NaN, 1e-9)
+        assertEquals(CoordinateInputParser.Source.URL_QUERY, result?.source)
+    }
+
+    @Test
+    fun parsesBaiduLocationParam() {
+        val result = CoordinateInputParser.parse("https://api.map.baidu.com/marker?location=39.9087,116.3975")
+        assertEquals(39.9087, result?.latitude ?: Double.NaN, 1e-9)
+        assertEquals(116.3975, result?.longitude ?: Double.NaN, 1e-9)
+    }
+
+    @Test
+    fun parsesOpenStreetMapHashFragment() {
+        val result = CoordinateInputParser.parse("https://www.openstreetmap.org/#map=16/35.6762/139.6503")
+        assertEquals(35.6762, result?.latitude ?: Double.NaN, 1e-9)
+        assertEquals(139.6503, result?.longitude ?: Double.NaN, 1e-9)
+        assertEquals(CoordinateInputParser.Source.URL_PATH, result?.source)
     }
 
     @Test

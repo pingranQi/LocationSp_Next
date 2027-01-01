@@ -94,8 +94,11 @@ object MotionRealism {
         private val speedNoise = SmoothNoise(startTimestamp xor SPEED_SALT, 20.0, 600.0)
         private val cadenceNoise = SmoothNoise(startTimestamp xor CADENCE_SALT, 3.0, 60.0)
 
-        fun speed(baseSpeed: Double, elapsedSec: Double): Double =
-            baseSpeed * (1 + fluctuation * speedNoise.value(elapsedSec))
+        fun speed(baseSpeed: Double, elapsedSec: Double): Double {
+            if (!baseSpeed.isFinite() || baseSpeed <= 0.0 || !elapsedSec.isFinite()) return 0.0
+            val t = elapsedSec.coerceAtLeast(0.0)
+            return (baseSpeed * (1 + fluctuation * speedNoise.value(t))).coerceAtLeast(0.0)
+        }
 
         /**
          * 从开始到 elapsedSec 的累计行进距离（米）。
@@ -103,21 +106,29 @@ object MotionRealism {
          * 噪声积分不是零均值，几分钟内会系统性偏正（实测多算 20~30%），表现为配速虚高。
          * 噪声只用于瞬时速度、海拔与传感器波形。
          */
-        fun distance(baseSpeed: Double, elapsedSec: Double): Double =
-            baseSpeed * elapsedSec
+        fun distance(baseSpeed: Double, elapsedSec: Double): Double {
+            if (!baseSpeed.isFinite() || baseSpeed <= 0.0 || !elapsedSec.isFinite() || elapsedSec <= 0.0) return 0.0
+            return baseSpeed * elapsedSec
+        }
 
-        fun cadence(baseCadenceSpm: Double, elapsedSec: Double): Double = baseCadenceSpm * (
-            1 + CADENCE_SHARE_OF_SPEED * fluctuation * speedNoise.value(elapsedSec) +
-                level.cadenceVariation * cadenceNoise.value(elapsedSec)
-            )
+        fun cadence(baseCadenceSpm: Double, elapsedSec: Double): Double {
+            if (!baseCadenceSpm.isFinite() || baseCadenceSpm <= 0.0 || !elapsedSec.isFinite()) return 0.0
+            val t = elapsedSec.coerceAtLeast(0.0)
+            return (baseCadenceSpm * (
+                1 + CADENCE_SHARE_OF_SPEED * fluctuation * speedNoise.value(t) +
+                    level.cadenceVariation * cadenceNoise.value(t)
+                )).coerceAtLeast(0.0)
+        }
 
         /**
          * 从开始到 elapsedSec 的累计步数（连续值）。
          * 步数必须与距离一致：校园跑类 App 常用「步数×步长」与 GPS 里程互校，
          * 步数叠加独立噪声会与里程脱钩，被判定无效运动并剔除采样点，导致配速虚高。
          */
-        fun steps(baseCadenceSpm: Double, elapsedSec: Double): Double =
-            baseCadenceSpm / 60.0 * elapsedSec
+        fun steps(baseCadenceSpm: Double, elapsedSec: Double): Double {
+            if (!baseCadenceSpm.isFinite() || baseCadenceSpm <= 0.0 || !elapsedSec.isFinite() || elapsedSec <= 0.0) return 0.0
+            return baseCadenceSpm / 60.0 * elapsedSec
+        }
 
         /**
          * 加速度计读数（含重力，m/s²），坐标约定：Z 竖直、Y 前后、X 左右。

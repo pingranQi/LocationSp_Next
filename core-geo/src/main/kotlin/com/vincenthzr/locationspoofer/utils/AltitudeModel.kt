@@ -77,12 +77,17 @@ object AltitudeModel {
      * @param driftM 随时间漂移的幅度（米，来自运动真实度档位），会被限制在变化范围的一半以内
      */
     fun altitude(baseM: Double, variationM: Double, driftM: Double, lat: Double, lng: Double, epochMs: Long): Double {
-        val range = variationM.coerceIn(0.0, MAX_VARIATION_M.toDouble())
-        if (range <= 0.0) return baseM
-        val driftAmp = min(driftM.coerceAtLeast(0.0), range / 2)
-        val terrainAmp = range - driftAmp
-        val x = lng * METERS_PER_DEG_LNG * cos(lat * PI / 180)
+        val safeBase = if (baseM.isFinite()) baseM else 0.0
+        val safeVariation = if (variationM.isFinite()) variationM else 0.0
+        val range = safeVariation.coerceIn(0.0, MAX_VARIATION_M.toDouble())
+        if (range <= 0.0 || !lat.isFinite() || !lng.isFinite()) return safeBase
+        val safeDrift = if (driftM.isFinite()) driftM.coerceAtLeast(0.0) else 0.0
+        val driftAmp = min(safeDrift, range / 2.0)
+        val terrainAmp = (range - driftAmp).coerceAtLeast(0.0)
+        val x = lng * METERS_PER_DEG_LNG * cos(lat * PI / 180.0)
         val y = lat * METERS_PER_DEG_LAT
-        return baseM + terrainAmp * terrain(terrainAmp).value(x, y) + driftAmp * drift.value(epochMs / 1000.0)
+        val terrainOffset = if (terrainAmp > 0.0) terrainAmp * terrain(terrainAmp).value(x, y) else 0.0
+        val driftOffset = if (driftAmp > 0.0) driftAmp * drift.value(epochMs / 1000.0) else 0.0
+        return safeBase + terrainOffset + driftOffset
     }
 }

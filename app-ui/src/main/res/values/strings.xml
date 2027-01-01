@@ -791,4 +791,18 @@ Error details: %s</string>
     <string name="app_icon_applied">Launcher icon updated</string>
     <string name="app_icon_failed">The launcher did not accept the icon change</string>
     <string name="app_icon_note">Changes affect the home screen and recent tasks. The notification and system app-info icons remain unchanged.</string>
+    <string name="coordinate_copied_toast">Copied: %1$s</string>
+    <string name="copy_coordinate_short">Copy coordinate</string>
+
+    <string name="update_status_latest">Up to date</string>
+    <string name="coord_range_error">Latitude must be between -90 and 90; longitude must be between -180 and 180.</string>
+    <string name="paste_parse_failed">Could not parse coordinates from the clipboard.</string>
+    <string name="paste_and_parse_coord">Paste and parse coordinates</string>
+    <string name="features_group_env">Environment data</string>
+    <string name="features_group_simulation">Location and routes</string>
+    <string name="features_group_backup">Backup and migration</string>
+    <string name="settings_group_appearance">Display and map</string>
+    <string name="settings_group_simulation">Simulation and environment</string>
+    <string name="settings_group_system">System and diagnostics</string>
+
 </resources>

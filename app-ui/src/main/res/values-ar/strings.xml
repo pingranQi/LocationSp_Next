@@ -603,4 +603,18 @@
     <string name="app_icon_applied">تم تحديث الأيقونة</string>
     <string name="app_icon_failed">لم يقبل المشغّل تغيير الأيقونة</string>
     <string name="app_icon_note">يؤثر التغيير في الشاشة الرئيسية والتطبيقات الأخيرة فقط؛ تبقى أيقونة الإشعار ومعلومات التطبيق كما هي.</string>
+    <string name="coordinate_copied_toast">تم النسخ: %1$s</string>
+    <string name="copy_coordinate_short">نسخ الإحداثيات</string>
+
+    <string name="update_status_latest">التطبيق محدّث</string>
+    <string name="coord_range_error">يجب أن يكون خط العرض بين ‎-90 و90، وخط الطول بين ‎-180 و180.</string>
+    <string name="paste_parse_failed">تعذّر تحليل الإحداثيات من الحافظة.</string>
+    <string name="paste_and_parse_coord">لصق الإحداثيات وتحليلها</string>
+    <string name="features_group_env">بيانات البيئة</string>
+    <string name="features_group_simulation">الموقع والمسارات</string>
+    <string name="features_group_backup">النسخ الاحتياطي والترحيل</string>
+    <string name="settings_group_appearance">العرض والخريطة</string>
+    <string name="settings_group_simulation">المحاكاة والبيئة</string>
+    <string name="settings_group_system">النظام والتشخيص</string>
+
 </resources>

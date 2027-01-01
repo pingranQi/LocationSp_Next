@@ -108,7 +108,7 @@ fun HookStatusScreen(
 
                 MiuixCard(
                     modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 18.dp,
+                    cornerRadius = 22.dp,
                     insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -144,7 +144,7 @@ fun HookStatusScreen(
 private fun ProcessCard(process: String, report: HookStatusReport?, bootTime: Long) {
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 18.dp,
+        cornerRadius = 22.dp,
         insideMargin = PaddingValues(16.dp)
     ) {
         Text(

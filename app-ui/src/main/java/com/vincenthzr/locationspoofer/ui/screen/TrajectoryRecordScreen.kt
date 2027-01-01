@@ -257,7 +257,7 @@ fun TrajectoryRecordScreen(
             // 地图：实时显示正在录制的轨迹（录制前显示空地图，录制后可见已走路径）
             MiuixCard(
                 modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 18.dp,
+                cornerRadius = 22.dp,
                 insideMargin = PaddingValues(16.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -305,7 +305,7 @@ fun TrajectoryRecordScreen(
                 if (recording && uiState.autoCloseTrajectoryLoop && uiState.trajectoryLoopReady) {
                     MiuixCard(
                         modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 18.dp,
+                        cornerRadius = 22.dp,
                         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -366,7 +366,7 @@ fun TrajectoryRecordScreen(
             // 新增：录制前的选项（起终点相近时自动闭合）
             MiuixCard(
                 modifier = Modifier.fillMaxWidth(),
-                cornerRadius = 18.dp,
+                cornerRadius = 22.dp,
                 insideMargin = PaddingValues(16.dp)
             ) {
                 Row(
@@ -409,7 +409,7 @@ fun TrajectoryRecordScreen(
             if (uiState.savedTrajectories.isEmpty()) {
                 MiuixCard(
                     modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 18.dp,
+                    cornerRadius = 22.dp,
                     insideMargin = PaddingValues(16.dp)
                 ) {
                     Text(
@@ -422,7 +422,7 @@ fun TrajectoryRecordScreen(
                 uiState.savedTrajectories.forEach { item ->
                     MiuixCard(
                         modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 18.dp,
+                        cornerRadius = 22.dp,
                         insideMargin = PaddingValues(16.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
