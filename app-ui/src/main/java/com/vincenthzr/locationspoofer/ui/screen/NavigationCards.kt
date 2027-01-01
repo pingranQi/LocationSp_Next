@@ -1,155 +1,101 @@
 package com.vincenthzr.locationspoofer.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.FolderShared
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Route
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vincenthzr.locationspoofer.data.model.AppState
 import com.vincenthzr.locationspoofer.ui.R
-import com.vincenthzr.locationspoofer.ui.theme.AccentBlue
 import com.vincenthzr.locationspoofer.ui.theme.AccentGreen
 import com.vincenthzr.locationspoofer.ui.theme.AccentOrange
 import com.vincenthzr.locationspoofer.ui.theme.AppColors
-import com.vincenthzr.locationspoofer.ui.theme.noRippleClickable
-import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import com.vincenthzr.locationspoofer.ui.theme.HybridGroupCard
+import com.vincenthzr.locationspoofer.ui.theme.HybridInsetDivider
+import com.vincenthzr.locationspoofer.ui.theme.HybridListRow
+import com.vincenthzr.locationspoofer.ui.theme.hybridClickable
 
 @Composable
 fun SectionHeader(icon: ImageVector, title: String, isDark: Boolean) {
     val textSecondary = AppColors.textSecondary(isDark)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = textSecondary, modifier = Modifier.size(15.dp))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+    ) {
+        Icon(icon, null, tint = textSecondary.copy(alpha = 0.85f), modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(6.dp))
         Text(
-            title.uppercase(),
-            color = textSecondary,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.8.sp
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            color = textSecondary
         )
     }
 }
 
 @Composable
 fun AppCoordinateConfigCard(isDark: Boolean, onClick: () -> Unit) {
-    MiuixCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .noRippleClickable { onClick() },
-        cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(AccentBlue.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Rounded.Extension,
-                    null,
-                    tint = AccentBlue,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.config_app_coordinate),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    stringResource(R.string.config_app_coordinate_desc),
-                    color = AppColors.textSecondary(isDark),
-                    fontSize = 12.sp
-                )
-            }
-            Icon(
-                Icons.Rounded.ChevronRight,
-                null,
-                tint = AppColors.textSecondary(isDark).copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp)
-            )
-        }
+    HybridGroupCard(isDark = isDark) {
+        HybridListRow(
+            title = stringResource(R.string.config_app_coordinate),
+            subtitle = stringResource(R.string.config_app_coordinate_desc),
+            icon = Icons.Rounded.Extension,
+            iconTint = AppColors.primary(isDark),
+            useSoftIconBadge = true,
+            isDark = isDark,
+            onClick = onClick
+        )
     }
 }
 
 @Composable
-fun SystemHookAppsConfigCard(uiState: com.vincenthzr.locationspoofer.data.model.AppState, isDark: Boolean, onClick: () -> Unit) {
-    MiuixCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .noRippleClickable { onClick() },
-        cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(AccentOrange.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Rounded.Shield,
-                    null,
-                    tint = AccentOrange,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.system_hook_apps_title),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(Modifier.height(2.dp))
-                val statusDesc = if (uiState.isSystemHookGlobalMode) {
-                    stringResource(R.string.system_hook_global_mode_title) + "（所有应用生效）"
-                } else if (uiState.systemHookPackages.isNotEmpty()) {
-                    stringResource(R.string.selected_count_format, uiState.systemHookPackages.size)
-                } else {
-                    stringResource(R.string.system_hook_apps_card_desc)
-                }
-                Text(
-                    statusDesc,
-                    color = if (uiState.isSystemHookGlobalMode) AccentBlue else AppColors.textSecondary(isDark),
-                    fontSize = 12.sp
-                )
-            }
-            Icon(
-                Icons.Rounded.ChevronRight,
-                null,
-                tint = AppColors.textSecondary(isDark).copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp)
-            )
-        }
+fun SystemHookAppsConfigCard(uiState: AppState, isDark: Boolean, onClick: () -> Unit) {
+    val primary = AppColors.primary(isDark)
+    val statusDesc = when {
+        uiState.isSystemHookGlobalMode -> stringResource(R.string.system_hook_global_mode_title)
+        uiState.systemHookPackages.isNotEmpty() ->
+            stringResource(R.string.selected_count_format, uiState.systemHookPackages.size)
+        else -> stringResource(R.string.system_hook_apps_card_desc)
+    }
+    HybridGroupCard(isDark = isDark) {
+        HybridListRow(
+            title = stringResource(R.string.system_hook_apps_title),
+            subtitle = statusDesc,
+            subtitleColor = if (uiState.isSystemHookGlobalMode) primary else null,
+            icon = Icons.Rounded.Shield,
+            iconTint = if (uiState.isSystemHookGlobalMode) primary else AccentOrange,
+            useSoftIconBadge = true,
+            statusDotColor = if (uiState.isSystemHookGlobalMode) primary else null,
+            isDark = isDark,
+            onClick = onClick
+        )
     }
 }
 
@@ -159,171 +105,62 @@ fun ScannerMapCard(
     uiState: AppState,
     onClick: () -> Unit
 ) {
-    MiuixCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .noRippleClickable { onClick() },
-        cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(AccentGreen.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Map, null, tint = AccentGreen, modifier = Modifier.size(20.dp))
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.env_map_scan),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(Modifier.height(2.dp))
-                val statusText = if (uiState.isContinuousScanning) {
-                    stringResource(
-                        R.string.scanning_reference_points,
-                        uiState.environmentRecordCount
-                    )
-                } else {
-                    stringResource(R.string.view_heatmap_start_scan)
-                }
-                Text(statusText, color = AppColors.textSecondary(isDark), fontSize = 12.sp)
-            }
-            if (uiState.isContinuousScanning) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(AccentGreen)
-                )
-                Spacer(Modifier.width(8.dp))
-            }
-            Icon(
-                Icons.Rounded.ChevronRight,
-                null,
-                tint = AppColors.textSecondary(isDark).copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp)
-            )
-        }
+    val statusText = if (uiState.isContinuousScanning) {
+        stringResource(R.string.scanning_reference_points, uiState.environmentRecordCount)
+    } else {
+        stringResource(R.string.view_heatmap_start_scan)
+    }
+    HybridGroupCard(isDark = isDark) {
+        HybridListRow(
+            title = stringResource(R.string.env_map_scan),
+            subtitle = statusText,
+            icon = Icons.Rounded.Map,
+            iconTint = if (uiState.isContinuousScanning) AccentGreen else AppColors.primary(isDark),
+            useSoftIconBadge = true,
+            statusDotColor = if (uiState.isContinuousScanning) AccentGreen else null,
+            isDark = isDark,
+            onClick = onClick
+        )
     }
 }
 
 @Composable
 fun ManageDataCard(isDark: Boolean, onClick: () -> Unit) {
-    MiuixCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .noRippleClickable { onClick() },
-        cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(AccentOrange.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Rounded.FolderShared,
-                    null,
-                    tint = AccentOrange,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.title_manage_data),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    stringResource(R.string.manage_collected_data_desc),
-                    color = AppColors.textSecondary(isDark),
-                    fontSize = 12.sp
-                )
-            }
-            Icon(
-                Icons.Rounded.ChevronRight,
-                null,
-                tint = AppColors.textSecondary(isDark).copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp)
-            )
-        }
+    HybridGroupCard(isDark = isDark) {
+        HybridListRow(
+            title = stringResource(R.string.title_manage_data),
+            subtitle = stringResource(R.string.manage_collected_data_desc),
+            icon = Icons.Rounded.FolderShared,
+            iconTint = AccentOrange,
+            useSoftIconBadge = true,
+            isDark = isDark,
+            onClick = onClick
+        )
     }
 }
 
 @Composable
 fun ImportExportDataCard(isDark: Boolean, onImportClick: () -> Unit, onExportClick: () -> Unit) {
-    MiuixCard(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(AccentBlue.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Rounded.ImportExport,
-                    null,
-                    tint = AccentBlue,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.env_data_sharing),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    stringResource(R.string.env_data_sharing_desc),
-                    color = AppColors.textSecondary(isDark),
-                    fontSize = 12.sp
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TextButton(
-                    onClick = onImportClick,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(stringResource(R.string.import_data), color = AccentBlue, fontSize = 13.sp)
-                }
-                TextButton(
-                    onClick = onExportClick,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(stringResource(R.string.export_data), color = AccentBlue, fontSize = 13.sp)
-                }
-            }
-        }
+    val primary = AppColors.primary(isDark)
+    HybridGroupCard(isDark = isDark) {
+        HybridListRow(
+            title = stringResource(R.string.import_data),
+            subtitle = stringResource(R.string.env_data_sharing_desc),
+            icon = Icons.Rounded.Download,
+            iconTint = primary,
+            useSoftIconBadge = true,
+            isDark = isDark,
+            onClick = onImportClick
+        )
+        HybridInsetDivider(isDark = isDark, startIndent = 60.dp)
+        HybridListRow(
+            title = stringResource(R.string.export_data),
+            icon = Icons.Rounded.Upload,
+            iconTint = primary,
+            useSoftIconBadge = true,
+            isDark = isDark,
+            onClick = onExportClick
+        )
     }
 }
 
@@ -336,33 +173,33 @@ fun FooterLinks(isDark: Boolean) {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-
-        // GitHub 胶囊
+        val uriHandler = LocalUriHandler.current
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(22.dp))
-                .background(if (isDark) Color(0xFF24292E) else Color(0xFF24292E))
-                .noRippleClickable { uriHandler.openUri("https://github.com/ZenQing-Tao/LocationSp_Next") }
+                .clip(CircleShape)
+                .background(AppColors.cardBackground(isDark))
+                .border(0.5.dp, AppColors.cardBorder(isDark), CircleShape)
+                .hybridClickable(isDark = isDark) {
+                    uriHandler.openUri("https://github.com/ZenQing-Tao/LocationSp_Next")
+                }
                 .padding(horizontal = 16.dp, vertical = 9.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    painter = androidx.compose.ui.res.painterResource(R.drawable.ic_github),
+                    painter = painterResource(R.drawable.ic_github),
                     contentDescription = stringResource(R.string.brand_github),
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.brand_github),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
         }
-
     }
 }
 
@@ -372,57 +209,18 @@ fun TrajectoryRecordCard(
     isRecording: Boolean,
     onClick: () -> Unit
 ) {
-    MiuixCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .noRippleClickable { onClick() },
-        cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(AccentBlue.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Route, null, tint = AccentBlue, modifier = Modifier.size(20.dp))
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.trajectory_feature_title),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    if (isRecording) stringResource(R.string.trajectory_feature_recording)
-                    else stringResource(R.string.trajectory_feature_desc),
-                    color = AppColors.textSecondary(isDark),
-                    fontSize = 12.sp
-                )
-            }
-            if (isRecording) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(AccentGreen)
-                )
-                Spacer(Modifier.width(8.dp))
-            }
-            Icon(
-                Icons.Rounded.ChevronRight,
-                null,
-                tint = AppColors.textSecondary(isDark).copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp)
-            )
-        }
+    HybridGroupCard(isDark = isDark) {
+        HybridListRow(
+            title = stringResource(R.string.trajectory_feature_title),
+            subtitle = if (isRecording) stringResource(R.string.trajectory_feature_recording)
+            else stringResource(R.string.trajectory_feature_desc),
+            subtitleColor = if (isRecording) AccentGreen else null,
+            icon = Icons.Rounded.Route,
+            iconTint = if (isRecording) AccentGreen else AppColors.primary(isDark),
+            useSoftIconBadge = true,
+            statusDotColor = if (isRecording) AccentGreen else null,
+            isDark = isDark,
+            onClick = onClick
+        )
     }
 }
