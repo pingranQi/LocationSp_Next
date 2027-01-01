@@ -144,7 +144,7 @@ fun VendorSchemeScreen(
                 // 厂商适配只作用于系统级 Hook，仅全局方案可选
                 if (BuildConfig.GLOBAL_SCHEME) MiuixCard(
                     modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 18.dp,
+                    cornerRadius = 22.dp,
                     insideMargin = PaddingValues(16.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -294,7 +294,7 @@ private fun NavigationRowCard(
         modifier = Modifier
             .fillMaxWidth()
             .noRippleClickable(onClick = onClick),
-        cornerRadius = 18.dp,
+        cornerRadius = 22.dp,
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
