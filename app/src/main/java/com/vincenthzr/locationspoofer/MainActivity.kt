@@ -28,6 +28,7 @@ import com.vincenthzr.locationspoofer.ui.screen.InitializingScreen
 import com.vincenthzr.locationspoofer.ui.screen.LanguageSelectionScreen
 import com.vincenthzr.locationspoofer.ui.theme.AppColorSchemeDark
 import com.vincenthzr.locationspoofer.ui.theme.AppColorSchemeLight
+import com.vincenthzr.locationspoofer.ui.theme.AppTypography
 import com.vincenthzr.locationspoofer.utils.LocaleUtils
 import com.vincenthzr.locationspoofer.utils.AppThemeMode
 import com.vincenthzr.locationspoofer.viewmodel.MainViewModel
@@ -121,7 +122,7 @@ open class MainActivity : ComponentActivity() {
                     LocalConfiguration provides configuration,
                     LocalDensity provides appDensity
                 ) {
-                    MaterialTheme(colorScheme = colorScheme) {
+                    MaterialTheme(colorScheme = colorScheme, typography = AppTypography) {
                         top.yukonga.miuix.kmp.theme.MiuixTheme(
                             colors = if (isDark) {
                                 top.yukonga.miuix.kmp.theme.darkColorScheme()
